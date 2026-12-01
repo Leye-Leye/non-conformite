@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="neurotech_quality.InvestigationBinaryField">
+        <t t-if="!props.readonly">
+            <t t-if="hasFile">
+                <div class="d-inline-flex align-items-center gap-2 w-100 o_nt_binary_cell">
+                    <a href="#"
+                       class="o_form_uri text-truncate flex-grow-1"
+                       t-att-title="'Consulter : ' + displayFileName"
+                       t-att-data-tooltip="displayFileName"
+                       t-on-click.stop.prevent="onFileConsult">
+                        <i t-attf-class="fa {{ fileIconClass }} me-1"/>
+                        <span t-esc="displayFileName"/>
+                    </a>
+                    <button t-if="props.record.resId and !props.record.dirty"
+                            type="button"
+                            class="btn btn-link btn-sm p-0 lh-1 fa fa-download text-muted o_download_file_button"
+                            title="Télécharger le document"
+                            aria-label="Télécharger le document"
+                            t-on-click.stop.prevent="onFileDownload"/>
+                    <span class="d-inline-flex align-items-center" t-on-click.stop="">
+                        <FileUploader
+                            acceptedFileExtensions="props.acceptedFileExtensions"
+                            onUploaded.bind="update"
+                        >
+                            <t t-set-slot="toggler">
+                                <button type="button"
+                                        class="btn btn-link btn-sm p-0 lh-1 fa fa-pencil o_select_file_button"
+                                        title="Remplacer le document"
+                                        aria-label="Remplacer le document"/>
+                            </t>
+                        </FileUploader>
+                    </span>
+                    <button type="button"
+                            class="btn btn-link btn-sm p-0 lh-1 fa fa-trash text-danger o_clear_file_button"
+                            title="Retirer le document"
+                            aria-label="Retirer le document"
+                            t-on-click.stop.prevent="() => this.update({})"/>
+                </div>
+            </t>
+            <t t-else="">
+                <span class="d-inline-flex align-items-center" t-on-click.stop="">
+                    <FileUploader
+                        acceptedFileExtensions="props.acceptedFileExtensions"
+                        onUploaded.bind="update"
+                    >
+                        <t t-set-slot="toggler">
+                            <button type="button" class="btn btn-link btn-sm p-0 o_select_file_button">
+                                <i class="fa fa-upload fa-fw me-1"/>Joindre un fichier
+                            </button>
+                        </t>
+                    </FileUploader>
+                </span>
+            </t>
+        </t>
+        <t t-elif="hasFile">
+            <div class="d-inline-flex align-items-center gap-2 w-100 o_nt_binary_cell" t-on-click.stop="">
+                <a href="#"
+                   class="o_form_uri text-truncate flex-grow-1"
+                   t-att-title="'Consulter : ' + displayFileName"
+                   t-att-data-tooltip="displayFileName"
+                   t-on-click.stop.prevent="onFileConsult">
+                    <i t-attf-class="fa {{ fileIconClass }} me-1"/>
+                    <span t-esc="displayFileName"/>
+                </a>
+                <button t-if="props.record.resId and !props.record.dirty"
+                        type="button"
+                        class="btn btn-link btn-sm p-0 lh-1 fa fa-download text-muted o_download_file_button"
+                        title="Télécharger le document"
+                        aria-label="Télécharger le document"
+                        t-on-click.stop.prevent="onFileDownload"/>
+            </div>
+        </t>
+    </t>
+
+</templates>

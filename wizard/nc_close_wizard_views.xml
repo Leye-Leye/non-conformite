@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quality_nc_close_wizard_form" model="ir.ui.view">
+        <field name="name">quality.nc.close.wizard.form</field>
+        <field name="model">quality.nc.close.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Validation Clôture Investigation (RQ)">
+                <sheet>
+                    <group>
+                        <field name="nc_id" readonly="1" options="{'no_open': True}"/>
+                        <field name="decision" widget="radio"/>
+                        <field name="reason" placeholder="Commentaires ou motif de renvoi (obligatoire)..." widget="text"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Enregistrer la décision" type="object" name="action_confirm" class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
+

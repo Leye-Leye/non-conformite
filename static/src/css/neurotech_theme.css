@@ -1,0 +1,839 @@
+/* ==========================================================================
+   NEUROTECH SA - CHARTE GRAPHIQUE OFFICIELLE (ORANGE DOUX & ANTHRACITE)
+   Vrai orange NEUROTECH tempéré (ni fluo, ni marron/kaki)
+   ========================================================================== */
+
+/* 1. THÈME PAR DÉFAUT : NEUROTECH SA - Orange Doux & Anthracite */
+:root,
+body,
+body[data-nt-theme="neurotech_sa"] {
+    --nt-primary: #e07b27;
+    --nt-primary-gradient: linear-gradient(135deg, #e88735 0%, #d46d1a 100%);
+    --nt-primary-hover: #c46214;
+    --nt-primary-dark: #27272a;
+    --nt-primary-light: #f6d5b6;
+    --nt-primary-soft: #fdf6f0;
+    --nt-primary-shadow: rgba(224, 123, 39, 0.25);
+    --nt-navbar-bg: linear-gradient(135deg, #141417 0%, #222226 60%, #2c2c31 100%);
+    --nt-navbar-text: #ffffff;
+    --nt-navbar-hover-bg: rgba(224, 123, 39, 0.18);
+    --nt-navbar-active-bg: rgba(224, 123, 39, 0.28);
+    --nt-navbar-border: #e07b27;
+    --nt-canvas-bg: #f4f5f7;
+    --nt-sheet-border-top: #e07b27;
+}
+
+/* 2. NEUROTECH SA - Barre Orange Doux & Boutons Anthracite */
+body[data-nt-theme="neurotech_orange_bar"] {
+    --nt-primary: #27272a;
+    --nt-primary-gradient: linear-gradient(135deg, #323236 0%, #18181b 100%);
+    --nt-primary-hover: #e07b27;
+    --nt-primary-dark: #9a4a0e;
+    --nt-primary-light: #f6d5b6;
+    --nt-primary-soft: #fdf6f0;
+    --nt-primary-shadow: rgba(24, 24, 27, 0.22);
+    --nt-navbar-bg: linear-gradient(135deg, #c46214 0%, #dd7722 55%, #e88735 100%);
+    --nt-navbar-text: #ffffff;
+    --nt-navbar-hover-bg: rgba(255, 255, 255, 0.18);
+    --nt-navbar-active-bg: rgba(24, 24, 27, 0.25);
+    --nt-navbar-border: #27272a;
+    --nt-canvas-bg: #f4f5f7;
+    --nt-sheet-border-top: #e07b27;
+}
+
+/* 3. Bleu Royal */
+body[data-nt-theme="neurotech_blue"] {
+    --nt-primary: #2563eb;
+    --nt-primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    --nt-primary-hover: #1d4ed8;
+    --nt-primary-dark: #1e3a8a;
+    --nt-primary-light: #dbeafe;
+    --nt-primary-soft: #eff6ff;
+    --nt-primary-shadow: rgba(37, 99, 235, 0.25);
+    --nt-navbar-bg: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%);
+    --nt-navbar-text: #ffffff;
+    --nt-navbar-hover-bg: rgba(255, 255, 255, 0.16);
+    --nt-navbar-active-bg: rgba(255, 255, 255, 0.24);
+    --nt-navbar-border: rgba(255, 255, 255, 0.18);
+    --nt-canvas-bg: #f1f5f9;
+    --nt-sheet-border-top: #2563eb;
+}
+
+/* 4. Émeraude Prestige */
+body[data-nt-theme="emerald"] {
+    --nt-primary: #059669;
+    --nt-primary-gradient: linear-gradient(135deg, #10b981 0%, #047857 100%);
+    --nt-primary-hover: #047857;
+    --nt-primary-dark: #064e3b;
+    --nt-primary-light: #d1fae5;
+    --nt-primary-soft: #ecfdf5;
+    --nt-primary-shadow: rgba(5, 150, 105, 0.25);
+    --nt-navbar-bg: linear-gradient(135deg, #022c22 0%, #065f46 55%, #059669 100%);
+    --nt-navbar-text: #ffffff;
+    --nt-navbar-hover-bg: rgba(255, 255, 255, 0.16);
+    --nt-navbar-active-bg: rgba(255, 255, 255, 0.24);
+    --nt-navbar-border: rgba(255, 255, 255, 0.18);
+    --nt-canvas-bg: #f0fdf4;
+    --nt-sheet-border-top: #059669;
+}
+
+/* 5. Indigo Cyber SaaS */
+body[data-nt-theme="indigo"] {
+    --nt-primary: #4f46e5;
+    --nt-primary-gradient: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+    --nt-primary-hover: #4338ca;
+    --nt-primary-dark: #312e81;
+    --nt-primary-light: #e0e7ff;
+    --nt-primary-soft: #eef2ff;
+    --nt-primary-shadow: rgba(79, 70, 229, 0.25);
+    --nt-navbar-bg: linear-gradient(135deg, #1e1b4b 0%, #3730a3 55%, #4f46e5 100%);
+    --nt-navbar-text: #ffffff;
+    --nt-navbar-hover-bg: rgba(255, 255, 255, 0.16);
+    --nt-navbar-active-bg: rgba(255, 255, 255, 0.24);
+    --nt-navbar-border: rgba(255, 255, 255, 0.18);
+    --nt-canvas-bg: #f5f3ff;
+    --nt-sheet-border-top: #4f46e5;
+}
+
+/* 6. Océan Pacifique */
+body[data-nt-theme="ocean"] {
+    --nt-primary: #0284c7;
+    --nt-primary-gradient: linear-gradient(135deg, #0ea5e9 0%, #0369a1 100%);
+    --nt-primary-hover: #0369a1;
+    --nt-primary-dark: #0c4a6e;
+    --nt-primary-light: #e0f2fe;
+    --nt-primary-soft: #f0f9ff;
+    --nt-primary-shadow: rgba(2, 132, 199, 0.25);
+    --nt-navbar-bg: linear-gradient(135deg, #082f49 0%, #0369a1 55%, #0891b2 100%);
+    --nt-navbar-text: #ffffff;
+    --nt-navbar-hover-bg: rgba(255, 255, 255, 0.16);
+    --nt-navbar-active-bg: rgba(255, 255, 255, 0.24);
+    --nt-navbar-border: rgba(255, 255, 255, 0.18);
+    --nt-canvas-bg: #f0f9ff;
+    --nt-sheet-border-top: #0284c7;
+}
+
+/* ==========================================================================
+   BARRE DE NAVIGATION SUPÉRIEURE (NAVBAR) AVEC EMBLÈME NEUROTECH SA
+   ========================================================================== */
+body:not([data-nt-theme="classic"]) .o_main_navbar {
+    background: var(--nt-navbar-bg) !important;
+    border-bottom: 2px solid var(--nt-navbar-border) !important;
+    box-shadow: 0 3px 14px rgba(9, 9, 11, 0.15) !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_brand,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_toggle,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_nav_entry,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_sections .dropdown-toggle,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_systray > * > a,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_systray > * > button,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_systray .o-dropdown.dropdown-toggle,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_systray i,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_systray span {
+    color: var(--nt-navbar-text) !important;
+}
+
+/* Ajout de l'emblème NEUROTECH SA devant le titre de l'application */
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_brand {
+    font-weight: 700 !important;
+    letter-spacing: 0.4px;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_brand::before {
+    content: "";
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    background-image: url("/neurotech_quality/static/src/img/neurotech_emblem.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_sections .o_nav_entry,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_sections .dropdown-toggle {
+    background: transparent !important;
+    border-radius: 7px !important;
+    margin: 0 3px !important;
+    padding: 6px 12px !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease !important;
+    border: 1px solid transparent !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_sections .o_nav_entry:hover,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_sections .dropdown-toggle:hover,
+body:not([data-nt-theme="classic"]) .o_main_navbar .o_menu_sections .dropdown.show .dropdown-toggle {
+    background: var(--nt-navbar-hover-bg) !important;
+    border-color: rgba(224, 123, 39, 0.45) !important;
+}
+
+/* Menus déroulants ouverts depuis la navbar */
+body:not([data-nt-theme="classic"]) .o_main_navbar .dropdown-menu .dropdown-item,
+body:not([data-nt-theme="classic"]) .o-dropdown--menu .dropdown-item {
+    color: #18181b !important;
+    font-weight: 500;
+    border-radius: 6px;
+    margin: 2px 6px;
+    width: calc(100% - 12px);
+}
+
+body:not([data-nt-theme="classic"]) .o_main_navbar .dropdown-menu .dropdown-item:hover,
+body:not([data-nt-theme="classic"]) .o-dropdown--menu .dropdown-item:hover {
+    background-color: var(--nt-primary-soft) !important;
+    color: var(--nt-primary) !important;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   CONTROL PANEL (BARRE SOUS LE MENU : BOUTON NOUVEAU, RECHERCHE, FILTRES)
+   ========================================================================== */
+body:not([data-nt-theme="classic"]) .o_control_panel {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03) !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_control_panel .o_searchview {
+    border-radius: 9px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    background: #f8fafc !important;
+    padding: 3px 10px !important;
+    transition: all 0.2s ease !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_control_panel .o_searchview:focus-within {
+    border-color: var(--nt-primary) !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 3px var(--nt-primary-light) !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_searchview_facet .o_searchview_facet_label {
+    background: var(--nt-primary-gradient, var(--nt-primary)) !important;
+    color: #ffffff !important;
+    border-radius: 6px 0 0 6px !important;
+    font-weight: 600 !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_searchview_facet {
+    border-radius: 6px !important;
+    border-color: var(--nt-primary-light) !important;
+    background: var(--nt-primary-soft) !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_cp_switch_buttons .btn.active {
+    background-color: var(--nt-primary-soft) !important;
+    color: var(--nt-primary) !important;
+    border-color: var(--nt-primary) !important;
+}
+
+/* ==========================================================================
+   BOUTONS PRINCIPAUX & SECONDAIRES (ORANGE DOUX NEUROTECH)
+   ========================================================================== */
+body:not([data-nt-theme="classic"]) .btn-primary,
+body:not([data-nt-theme="classic"]) .btn-fill-primary,
+body:not([data-nt-theme="classic"]) .o_list_button_add,
+body:not([data-nt-theme="classic"]) .o_form_button_create {
+    background: var(--nt-primary-gradient, var(--nt-primary)) !important;
+    border-color: var(--nt-primary) !important;
+    color: #ffffff !important;
+    border-radius: 7px !important;
+    font-weight: 600 !important;
+    box-shadow: 0 2px 6px var(--nt-primary-shadow) !important;
+    transition: all 0.2s ease !important;
+}
+
+body:not([data-nt-theme="classic"]) .btn-primary:hover,
+body:not([data-nt-theme="classic"]) .btn-fill-primary:hover,
+body:not([data-nt-theme="classic"]) .o_list_button_add:hover,
+body:not([data-nt-theme="classic"]) .o_form_button_create:hover {
+    background: var(--nt-primary-hover) !important;
+    border-color: var(--nt-primary-hover) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px var(--nt-primary-shadow) !important;
+}
+
+body:not([data-nt-theme="classic"]) .btn-secondary {
+    border-radius: 7px !important;
+    font-weight: 500 !important;
+    border: 1px solid #cbd5e1 !important;
+    transition: all 0.18s ease !important;
+}
+
+/* ==========================================================================
+   FEUILLES DE FORMULAIRE (FORM SHEET), CARTES & ONGLETS
+   ========================================================================== */
+body:not([data-nt-theme="classic"]) .o_action_manager,
+body:not([data-nt-theme="classic"]) .o_form_view .o_form_sheet_bg,
+body:not([data-nt-theme="classic"]) .o_content {
+    background-color: var(--nt-canvas-bg) !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_form_view .o_form_sheet {
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-top: 3.5px solid var(--nt-sheet-border-top) !important;
+    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.05) !important;
+    padding: 28px 32px !important;
+    background: #ffffff !important;
+}
+
+/* Barre d'état (Statusbar) */
+body:not([data-nt-theme="classic"]) .o_form_statusbar {
+    border-radius: 10px !important;
+    margin-bottom: 6px;
+    padding: 6px 14px !important;
+    background: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+body:not([data-nt-theme="classic"]) .o_statusbar_status .o_arrow_button_current,
+body:not([data-nt-theme="classic"]) .o_statusbar_status .o_arrow_button.active {
+    background: var(--nt-primary-gradient, var(--nt-primary)) !important;
+    border-color: var(--nt-primary) !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+}
+
+/* Séparateurs de sections dans les formulaires */
+body:not([data-nt-theme="classic"]) .o_horizontal_separator {
+    color: var(--nt-primary-dark) !important;
+    font-weight: 700 !important;
+    font-size: 0.86rem !important;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    background: var(--nt-primary-soft);
+    padding: 7px 14px !important;
+    border-left: 3.5px solid var(--nt-sheet-border-top) !important;
+    border-radius: 0 7px 7px 0;
+    margin-top: 12px !important;
+    margin-bottom: 14px !important;
+}
+
+/* Onglets (Notebook) */
+body:not([data-nt-theme="classic"]) .o_notebook .nav-tabs {
+    border-bottom: 1.5px solid #e2e8f0 !important;
+    gap: 4px;
+}
+
+body:not([data-nt-theme="classic"]) .o_notebook .nav-tabs .nav-link {
+    border-radius: 7px 7px 0 0 !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+    padding: 9px 16px !important;
+    border: none !important;
+    transition: all 0.2s ease;
+}
+
+body:not([data-nt-theme="classic"]) .o_notebook .nav-tabs .nav-link:hover {
+    color: var(--nt-primary) !important;
+    background: var(--nt-primary-soft) !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_notebook .nav-tabs .nav-link.active {
+    color: var(--nt-primary-dark) !important;
+    background: var(--nt-primary-soft) !important;
+    border-bottom: 2.5px solid var(--nt-sheet-border-top) !important;
+    font-weight: 700 !important;
+}
+
+/* ==========================================================================
+   CHAMPS DE FORMULAIRES : BORDURES VISIBLES, ENCADREMENTS & FOCUS DOUX
+   ========================================================================== */
+body:not([data-nt-theme="classic"]) .o_form_view .o_form_label {
+    color: #1e293b !important;
+    font-weight: 600 !important;
+    font-size: 0.92rem;
+}
+
+/* Tous les champs de saisie (texte, sélection, listes déroulantes, dates, zones de texte) */
+body:not([data-nt-theme="classic"]) .o_form_view .o_input,
+body:not([data-nt-theme="classic"]) .o_form_view input.o_input,
+body:not([data-nt-theme="classic"]) .o_form_view textarea.o_input,
+body:not([data-nt-theme="classic"]) .o_form_view select.o_input,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_widget .o_input,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_many2many_tags.o_input {
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 7px !important;
+    background-color: #f8fafc !important;
+    padding: 6px 10px !important;
+    color: #0f172a !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+}
+
+/* Éviter la double bordure dans les conteneurs many2one / dropdown imbriqués */
+body:not([data-nt-theme="classic"]) .o_form_view .o_input .o_input,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_many2many_tags .o_input {
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    padding: 2px 4px !important;
+}
+
+/* Champs HTML / Éditeur de texte riche (Description complète, Rapport d'investigation, etc.) */
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_html .odoo-editor-editable,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_html .note-editable,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_html .o_readonly {
+    border: 1.5px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    background-color: #f8fafc !important;
+    padding: 12px 14px !important;
+    min-height: 110px !important;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
+}
+
+/* Survol des champs */
+body:not([data-nt-theme="classic"]) .o_form_view .o_input:hover,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_html .odoo-editor-editable:hover,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_html .note-editable:hover {
+    border-color: #94a3b8 !important;
+    background-color: #ffffff !important;
+}
+
+/* Focus actif (quand on clique dans un champ) */
+body:not([data-nt-theme="classic"]) .o_form_view .o_input:focus,
+body:not([data-nt-theme="classic"]) .o_form_view .o_input:focus-within,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_html .odoo-editor-editable:focus,
+body:not([data-nt-theme="classic"]) .o_form_view .o_field_html .note-editable:focus {
+    border-color: var(--nt-sheet-border-top) !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 0 0 3px var(--nt-primary-light) !important;
+    outline: none !important;
+}
+
+/* Mise en évidence des champs OBLIGATOIRES (liseré gauche Orange Doux NEUROTECH) */
+body:not([data-nt-theme="classic"]) .o_form_view .o_required_modifier .o_input,
+body:not([data-nt-theme="classic"]) .o_form_view .o_required_modifier.o_input,
+body:not([data-nt-theme="classic"]) .o_form_view .o_required_modifier .odoo-editor-editable,
+body:not([data-nt-theme="classic"]) .o_form_view .o_required_modifier .note-editable {
+    border-left: 3.5px solid var(--nt-sheet-border-top) !important;
+    background-color: #ffffff !important;
+}
+
+/* Champs du grand titre (h1) dans les formulaires */
+body:not([data-nt-theme="classic"]) .o_form_view .oe_title h1 .o_input {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    padding: 8px 12px !important;
+    border-radius: 9px !important;
+}
+
+/* ==========================================================================
+   VUES LISTES (TABLEAUX) & KANBAN
+   ========================================================================== */
+body:not([data-nt-theme="classic"]) .o_list_view .o_list_table {
+    background: #ffffff !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_list_view .o_list_table thead th {
+    background-color: var(--nt-primary-soft) !important;
+    color: var(--nt-primary-dark) !important;
+    font-weight: 700 !important;
+    border-bottom: 1.5px solid var(--nt-primary-light) !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_list_view .o_list_table tbody tr.o_data_row:hover {
+    background-color: var(--nt-primary-soft) !important;
+    transition: background-color 0.15s ease;
+}
+
+body:not([data-nt-theme="classic"]) .o_kanban_renderer .o_kanban_record {
+    border-radius: 12px !important;
+    border: 1px solid #e2e8f0 !important;
+    border-left: 3.5px solid var(--nt-sheet-border-top) !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    background: #ffffff !important;
+}
+
+body:not([data-nt-theme="classic"]) .o_kanban_renderer .o_kanban_record:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* ==========================================================================
+   WIDGET SÉLECTEUR DE THÈME DANS LA NAVBAR (.nt-theme-switcher)
+   ========================================================================== */
+.nt-theme-switcher-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-right: 8px;
+}
+
+.nt-theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(224, 123, 39, 0.25);
+    color: #ffffff !important;
+    border: 1px solid rgba(224, 123, 39, 0.65);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(6px);
+}
+
+body[data-nt-theme="classic"] .nt-theme-btn {
+    background: #714B67;
+    color: #ffffff !important;
+    border-color: #714B67;
+}
+
+.nt-theme-btn:hover {
+    background: rgba(224, 123, 39, 0.45);
+    transform: translateY(-1px);
+}
+
+.nt-theme-popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 310px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.2);
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #e07b27;
+    padding: 14px;
+    z-index: 9999;
+    display: none;
+    color: #1e293b !important;
+}
+
+.nt-theme-popover.nt-open {
+    display: block;
+    animation: ntFadeIn 0.18s ease-out;
+}
+
+@keyframes ntFadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.nt-theme-popover-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #334155 !important;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.nt-theme-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nt-theme-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    width: 100%;
+}
+
+.nt-theme-item:hover {
+    background: #fdf6f0;
+    border-color: #f6d5b6;
+    transform: translateX(2px);
+}
+
+.nt-theme-item.nt-active {
+    background: #fdf6f0;
+    border-color: #e07b27;
+    font-weight: 700;
+}
+
+.nt-theme-swatch {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+    border: 2px solid #ffffff;
+}
+
+.nt-theme-label {
+    font-size: 13px;
+    color: #1e293b !important;
+    flex-grow: 1;
+}
+
+/* ============================================================================
+   FORMULAIRES QUALITÉ : CHAMPS VERROUILLÉS GRISÉS & BANDEAU LECTURE SEULE
+   Note Odoo 18 : <form class="o_nt_quality_form"> ajoute .o_nt_quality_form sur
+   .o_form_view lui-même (.o_form_view.o_nt_quality_form), jamais comme enfant.
+   ============================================================================ */
+.o_nt_readonly_banner {
+    background: #f1f5f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 4px solid #64748b !important;
+    color: #334155 !important;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+}
+
+/* Contrôle générique pour champs simples verrouillés (Char, Date, Many2one, Selection, Tags, Avatars) */
+body .o_form_view.o_nt_quality_form .o_group .o_field_widget.o_readonly_modifier:not(.o_field_badge):not(.oe_avatar):not(.o_field_boolean):not(.o_field_boolean_toggle):not(.o_field_radio):not(.o_field_one2many):not(.o_field_many2many_binary):not(.o_field_nt_binary_consult):not(.o_field_html):not(.o_field_text):not(.o_field_empty),
+body .o_form_view.o_nt_quality_form .oe_title h2 .o_field_widget.o_readonly_modifier:not(.o_field_empty) {
+    --fieldWidget-display: flex;
+    display: flex !important;
+    align-items: center !important;
+    flex-wrap: wrap;
+    width: 100% !important;
+    min-height: 36px !important;
+    background-color: #eef2f6 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 1px solid #cbd5e1 !important;
+    border-radius: 7px !important;
+    padding: 5px 12px !important;
+    color: #64748b !important;
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .oe_title h2 .o_field_widget.o_readonly_modifier:not(.o_field_empty) {
+    min-height: 44px !important;
+    padding: 8px 14px !important;
+    border-radius: 8px !important;
+}
+
+/* Correctif spécifique many2one_avatar / many2one_avatar_user / employee */
+body .o_form_view.o_nt_quality_form .o_group .o_field_many2one_avatar.o_readonly_modifier:not(.o_field_empty) > div {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_group .o_field_many2one_avatar.o_readonly_modifier .o_m2o_avatar {
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_group .o_field_many2one_avatar.o_readonly_modifier .o_m2o_avatar img {
+    opacity: 0.85;
+    border-radius: 5px;
+}
+
+body .o_form_view.o_nt_quality_form .o_group .o_field_many2one_avatar.o_readonly_modifier a.o_form_uri {
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+}
+
+/* Neutraliser les couleurs vives (liens, liserés orange requis) sur les champs verrouillés sans casser les tags ou listes O2M */
+body .o_form_view.o_nt_quality_form .o_group .o_field_widget.o_readonly_modifier:not(.o_field_badge):not(.oe_avatar):not(.o_field_many2many_tags):not(.o_field_many2many_tags_avatar):not(.o_field_one2many):not(.o_field_nt_binary_consult) span,
+body .o_form_view.o_nt_quality_form .o_group .o_field_widget.o_readonly_modifier:not(.o_field_badge):not(.oe_avatar):not(.o_field_one2many):not(.o_field_nt_binary_consult) a.o_form_uri,
+body .o_form_view.o_nt_quality_form .o_group .o_field_widget.o_readonly_modifier:not(.o_field_badge):not(.oe_avatar):not(.o_field_one2many):not(.o_field_nt_binary_consult) a.o_form_uri span,
+body .o_form_view.o_nt_quality_form .o_group .o_field_widget.o_readonly_modifier:not(.o_field_badge):not(.oe_avatar):not(.o_field_one2many):not(.o_field_nt_binary_consult) input:not(.form-check-input),
+body .o_form_view.o_nt_quality_form .o_group .o_field_widget.o_readonly_modifier:not(.o_field_badge):not(.oe_avatar):not(.o_field_one2many):not(.o_field_nt_binary_consult) textarea,
+body .o_form_view.o_nt_quality_form .oe_title h2 .o_field_widget.o_readonly_modifier span {
+    color: #64748b !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+}
+
+/* Champs multilignes Text & HTML verrouillés (hors cellules de listes) */
+body .o_form_view.o_nt_quality_form .o_field_text.o_readonly_modifier:not(.o_field_empty):not(.o_data_cell) {
+    display: block !important;
+    width: 100% !important;
+    min-height: 68px !important;
+    background-color: #eef2f6 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 1px solid #cbd5e1 !important;
+    border-radius: 7px !important;
+    padding: 8px 12px !important;
+    color: #64748b !important;
+    white-space: pre-wrap;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_html.o_readonly_modifier .o_readonly,
+body .o_form_view.o_nt_quality_form .o_field_html.o_readonly_modifier .odoo-editor-editable {
+    background-color: #eef2f6 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-left: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    color: #64748b !important;
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+}
+
+/* Cases à cocher / Toggles verrouillés : contraste lisible sans grand cadre autour */
+body .o_form_view.o_nt_quality_form .o_field_boolean.o_readonly_modifier,
+body .o_form_view.o_nt_quality_form .o_field_boolean_toggle.o_readonly_modifier {
+    background: transparent !important;
+    border: none !important;
+    padding: 4px 0 !important;
+    min-height: auto !important;
+    width: auto !important;
+    opacity: 0.9;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_boolean.o_readonly_modifier .form-check-input {
+    background-color: #f8fafc !important;
+    border: 1.5px solid #64748b !important;
+    opacity: 1 !important;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_boolean.o_readonly_modifier .form-check-input:checked {
+    background-color: #475569 !important;
+    border-color: #475569 !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_boolean_toggle.o_readonly_modifier .form-check-input {
+    background-color: #e2e8f0 !important;
+    border: 1.5px solid #64748b !important;
+    opacity: 1 !important;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_boolean_toggle.o_readonly_modifier .form-check-input:checked {
+    background-color: #475569 !important;
+    border-color: #475569 !important;
+}
+
+/* Boutons radio verrouillés : pastilles grises propres sans chevauchement */
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier {
+    background: transparent !important;
+    border: none !important;
+    padding: 2px 0 !important;
+    width: 100% !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .o_horizontal {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .o_radio_item {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    background-color: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 7px !important;
+    padding: 5px 12px !important;
+    margin: 0 !important;
+    opacity: 0.72;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .o_radio_input {
+    float: none !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .o_radio_item .form-check-label {
+    color: #64748b !important;
+    font-weight: 500 !important;
+    margin: 0 !important;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .o_radio_item:has(.o_radio_input:checked) {
+    background-color: #e2e8f0 !important;
+    border-color: #94a3b8 !important;
+    opacity: 1 !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .o_radio_item:has(.o_radio_input:checked) .form-check-label {
+    color: #1e293b !important;
+    font-weight: 600 !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .form-check-input:disabled {
+    filter: grayscale(1);
+    opacity: 0.85;
+    cursor: not-allowed !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_radio.o_readonly_modifier .form-check-input:checked:disabled {
+    background-color: #475569 !important;
+    border-color: #475569 !important;
+    opacity: 1 !important;
+}
+
+/* Tags Many2many verrouillés */
+body .o_form_view.o_nt_quality_form .o_group .o_field_widget.o_readonly_modifier .o_tag,
+body .o_form_view.o_nt_quality_form .o_field_widget.o_readonly_modifier .o_tag {
+    background-color: #cbd5e1 !important;
+    color: #334155 !important;
+    border: 1px solid #94a3b8 !important;
+}
+
+/* Pièces jointes & Listes One2many verrouillées */
+body .o_form_view.o_nt_quality_form .o_field_many2many_binary.o_readonly_modifier:not(.o_field_empty) {
+    display: block !important;
+    width: 100% !important;
+    background-color: #f4f6f9 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 7px !important;
+    padding: 8px 12px !important;
+    opacity: 0.9;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_one2many.o_readonly_modifier:not(.o_field_empty) {
+    background-color: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    padding: 8px !important;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_one2many .o_field_list_binary .o_form_uri,
+body .o_form_view.o_nt_quality_form .o_field_one2many .o_field_binary .o_form_uri,
+body .o_form_view.o_nt_quality_form .o_field_nt_binary_consult .o_form_uri {
+    cursor: pointer !important;
+    color: #0284c7 !important;
+    text-decoration: none;
+    max-width: 280px;
+}
+
+body .o_form_view.o_nt_quality_form .o_field_nt_binary_consult .o_form_uri:hover {
+    text-decoration: underline !important;
+}
+
+/* Masquage visuel de l'étape Brouillon dans la barre de statuts des fiches NC */
+body .o_form_view.o_nt_hide_draft_stage .o_statusbar_status .o_arrow_button[data-value="draft"] {
+    display: none !important;
+}
+
+body .o_form_view.o_nt_hide_draft_stage .o_statusbar_status .o_arrow_button[data-value="submitted"]:has(+ .o_arrow_button[data-value="draft"]) {
+    --o-statusbar-point-middle-left: 0 50%;
+    padding-left: var(--o-statusbar-padding-x);
+    margin-left: 0;
+    border-top-left-radius: var(--o-statusbar-radius);
+    border-bottom-left-radius: var(--o-statusbar-radius);
+}

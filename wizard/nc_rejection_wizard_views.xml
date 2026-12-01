@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quality_nc_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">quality.nc.rejection.wizard.form</field>
+        <field name="model">quality.nc.rejection.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Justification requise">
+                <sheet>
+                    <group>
+                        <field name="nc_id" readonly="1" options="{'no_open': True}"/>
+                        <field name="wizard_type" invisible="1"/>
+                        <field name="reason" placeholder="Exprimez clairement le motif (obligatoire)..." widget="text"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Confirmer" type="object" name="action_confirm" class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
+

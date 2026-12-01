@@ -1,0 +1,413 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Arborescence Non-Conformités -->
+    <record id="view_quality_nc_tree" model="ir.ui.view">
+        <field name="name">quality.nc.list</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <list string="Fiches de Non-Conformité"
+                  decoration-danger="sla_state in ('overdue', 'breached') or severity == 'critical'"
+                  decoration-warning="sla_state == 'warning'"
+                  decoration-success="state == 'closed'"
+                  decoration-muted="state in ('rejected', 'cancel')">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="process_id"/>
+                <field name="pilot_id" optional="show"/>
+                <field name="user_id" string="Déclarant" widget="many2one_avatar_user"/>
+                <field name="x_detected_by_employee_id" string="Personne ayant détecté la NC" widget="many2one_avatar_employee" optional="show"/>
+                <field name="department_id" string="Service ou Direction" optional="show"/>
+                <field name="date_nc"/>
+                <field name="severity" widget="badge" decoration-danger="severity == 'critical'" decoration-warning="severity == 'major'" decoration-info="severity == 'minor'"/>
+                <field name="investigation_deadline"/>
+                <field name="sla_state" widget="badge" decoration-danger="sla_state in ('overdue', 'breached')" decoration-warning="sla_state == 'warning'" decoration-success="sla_state in ('ontime', 'respected')"/>
+                <field name="action_count" string="Actions"/>
+                <field name="state" widget="badge" decoration-primary="state == 'in_investigation'" decoration-info="state == 'submitted'" decoration-warning="state == 'additional_info'" decoration-success="state in ('investigation_closed', 'closed')"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire Non-Conformité -->
+    <record id="view_quality_nc_form" model="ir.ui.view">
+        <field name="name">quality.nc.form</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <form string="Fiche de Non-Conformité" class="o_nt_quality_form o_nt_hide_draft_stage">
+                <header>
+                    <!-- Boutons Déclarant -->
+                    <button name="action_submit" string="Soumettre au RQ" type="object" class="btn-primary" invisible="not can_submit_nc"/>
+                    <button name="action_submit_additional_info" string="Renvoyer les Compléments" type="object" class="btn-primary" invisible="not can_submit_additional_info"/>
+                    
+                    <!-- Boutons RQ (ou Délégué RQ) - Évaluation initiale -->
+                    <button name="action_rq_accept" string="Accepter la NC (En investigation)" type="object" class="btn-success" invisible="not can_rq_evaluate"/>
+                    <button name="action_rq_request_info" string="Demander un Complément" type="object" class="btn-warning" invisible="not can_rq_evaluate"/>
+                    <button name="action_rq_reject" string="Refuser la NC" type="object" class="btn-danger" invisible="not can_rq_evaluate"/>
+
+                    <!-- Boutons Pilote & Investigateur -->
+                    <button name="action_assign_investigation" string="Affecter Investigation" type="object" class="btn-secondary" invisible="not can_assign_investigation_btn"/>
+                    <button name="action_complete_investigation" string="Valider &amp; Clôturer Investigation" type="object" class="btn-primary" invisible="not can_complete_investigation_btn"/>
+
+                    <!-- Boutons RQ (ou Délégué RQ) - Clôture Investigation & Clôture Finale -->
+                    <button name="action_close_investigation_rq" string="Approuver Clôture Investigation (RQ)" type="object" class="btn-success" invisible="not can_rq_close_investigation"/>
+                    <button name="action_close_nc" string="Clôturer Définitivement la NC" type="object" class="btn-success" invisible="not can_rq_close_nc"/>
+                    
+                    <!-- Bouton Réouverture / Annulation -->
+                    <button name="action_reopen" string="Rouvrir la NC" type="object" class="btn-outline-warning" invisible="not can_rq_reopen_nc"/>
+                    <button name="action_cancel" string="Annuler" type="object" class="btn-secondary" invisible="not can_cancel_nc"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="submitted,in_investigation,investigation_closed,closed"/>
+                </header>
+                <sheet>
+                    <!-- Droits dynamiques calculés selon l'utilisateur connecté et le statut -->
+                    <field name="can_edit_declaration" invisible="1"/>
+                    <field name="can_edit_department" invisible="1"/>
+                    <field name="can_edit_scope" invisible="1"/>
+                    <field name="can_edit_declarant_user" invisible="1"/>
+                    <field name="can_edit_severity" invisible="1"/>
+                    <field name="can_edit_attachments" invisible="1"/>
+                    <field name="can_reply_additional_info" invisible="1"/>
+                    <field name="can_assign_investigators" invisible="1"/>
+                    <field name="can_edit_deadline" invisible="1"/>
+                    <field name="can_edit_investigation" invisible="1"/>
+                    <field name="can_manage_actions" invisible="1"/>
+                    <field name="can_create_curative_action" invisible="1"/>
+                    <field name="can_create_corrective_action" invisible="1"/>
+                    <field name="can_submit_nc" invisible="1"/>
+                    <field name="can_submit_additional_info" invisible="1"/>
+                    <field name="can_rq_evaluate" invisible="1"/>
+                    <field name="can_assign_investigation_btn" invisible="1"/>
+                    <field name="can_complete_investigation_btn" invisible="1"/>
+                    <field name="can_rq_close_investigation" invisible="1"/>
+                    <field name="can_rq_close_nc" invisible="1"/>
+                    <field name="can_rq_reopen_nc" invisible="1"/>
+                    <field name="can_cancel_nc" invisible="1"/>
+                    <field name="can_modify_current_phase" invisible="1"/>
+
+                    <!-- Bandeau d'information lecture seule / phase verrouillée -->
+                    <div class="alert alert-secondary o_nt_readonly_banner" role="alert" invisible="can_modify_current_phase">
+                        <strong><i class="fa fa-lock me-1"/> Accès en lecture seule sur cette phase :</strong>
+                        <field name="current_actor_hint" readonly="1" class="d-inline ms-1"/>
+                    </div>
+
+                    <!-- Alertes visuelles contextuelles -->
+                    <div class="alert alert-danger" role="alert" invisible="sla_state != 'overdue' or state in ('closed', 'investigation_closed', 'rejected', 'cancel')">
+                        <strong>ALERTE SLA :</strong> L'investigation de cette non-conformité est en dépassement d'échéance !
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'additional_info'">
+                        <strong>Complément d'information demandé par le Responsable Qualité :</strong>
+                        <field name="additional_info_request" readonly="1"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'rejected'">
+                        <strong>Non-conformité refusée :</strong>
+                        <field name="rejection_reason" readonly="1"/>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="reopen_count == 0">
+                        <strong>Information :</strong> Cette fiche a fait l'objet de <strong><field name="reopen_count" readonly="1"/></strong> réouverture(s). Dernier motif : <field name="reopen_reason" readonly="1"/>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name" string="Référence Non-Conformité"/>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                        <label for="title" string="Intitulé synthétique de l'anomalie"/>
+                        <h2>
+                            <field name="title" placeholder="Ex: Panne de climatisation salle serveurs non signalée..." readonly="not can_edit_declaration"/>
+                        </h2>
+                    </div>
+
+                    <group>
+                        <group string="Identification &amp; Qualification">
+                            <field name="process_id" options="{'no_create': True}" readonly="not can_edit_scope"/>
+                            <field name="pilot_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="severity" widget="radio" options="{'horizontal': true}" readonly="not can_edit_severity"/>
+                            <field name="date_nc" readonly="not can_edit_declaration"/>
+                        </group>
+                        <group string="Déclarant &amp; Délais SLA">
+                            <field name="user_id" string="Déclarant" widget="many2one_avatar_user" readonly="not can_edit_declarant_user"/>
+                            <field name="x_detected_by_employee_id" string="Personne ayant détecté la NC" widget="many2one_avatar_employee" options="{'no_create': True}" required="1" readonly="not can_edit_declaration"/>
+                            <field name="department_id" string="Service ou Direction" readonly="not can_edit_department" force_save="1"/>
+                            <field name="investigation_deadline" readonly="not can_edit_deadline" invisible="not investigation_deadline"/>
+                            <field name="sla_state" widget="badge" decoration-danger="sla_state in ('overdue', 'breached')" decoration-warning="sla_state == 'warning'" decoration-success="sla_state in ('ontime', 'respected')"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- Onglet 1 : Description & Pièces Jointes -->
+                        <page string="Constat &amp; Description" name="description">
+                            <group>
+                                <field name="description" placeholder="Détaillez les faits observés, le contexte immédiat, les éléments objectifs constatés..." readonly="not can_edit_declaration"/>
+                                <field name="attachment_ids" widget="many2many_binary" string="Photos et pièces justificatives" readonly="not can_edit_attachments"/>
+                            </group>
+                            <group string="Réponse aux compléments demandés" invisible="state != 'additional_info' and not additional_info_response">
+                                <field name="additional_info_response" placeholder="Apportez ici les précisions demandées par le RQ..." readonly="not can_reply_additional_info"/>
+                            </group>
+                        </page>
+
+                        <!-- Onglet 2 : Investigation & Analyse Causale -->
+                        <page string="Investigation &amp; Causes Racines" name="investigation">
+                            <group string="Équipe &amp; Échéance d'Investigation">
+                                <group>
+                                    <field name="investigator_ids" widget="many2many_tags_avatar" readonly="not can_assign_investigators"/>
+                                    <field name="investigation_date_assigned" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="sla_days" readonly="1"/>
+                                    <field name="sla_end_date" readonly="1" invisible="not sla_end_date"/>
+                                </group>
+                            </group>
+                            <group string="Méthodologie &amp; Analyse des Causes">
+                                <group>
+                                    <field name="cause_analysis_method" widget="radio" options="{'horizontal': true}" readonly="not can_edit_investigation"/>
+                                    <field name="cause_category_id" options="{'no_open': True}" readonly="not can_edit_investigation"/>
+                                </group>
+                                <group>
+                                    <field name="cause_analysis_details" placeholder="Déroulé des 5 Pourquoi, branches Ishikawa (5M), etc..." readonly="not can_edit_investigation"/>
+                                </group>
+                            </group>
+                            <group string="Rapport d'Investigation">
+                                <field name="investigation_line_ids" nolabel="1" colspan="2" readonly="not can_edit_investigation">
+                                    <list editable="bottom" string="Rapport d'Investigation">
+                                        <field name="can_edit_line" column_invisible="1"/>
+                                        <field name="description" string="Description" readonly="not can_edit_line" placeholder="Saisissez votre constat, analyse ou conclusion d'investigation..."/>
+                                        <field name="user_id" string="Nom et Prénom" widget="many2one_avatar_user" readonly="1" force_save="1"/>
+                                        <field name="attachment_filename" column_invisible="1"/>
+                                        <field name="attachment_file" string="Pièce jointe" widget="nt_binary_consult" filename="attachment_filename" readonly="not can_edit_line"/>
+                                    </list>
+                                    <form string="Contribution au Rapport d'Investigation">
+                                        <group>
+                                            <field name="can_edit_line" invisible="1"/>
+                                            <field name="user_id" string="Nom et Prénom" widget="many2one_avatar_user" readonly="1" force_save="1"/>
+                                            <field name="description" string="Description" readonly="not can_edit_line"/>
+                                            <field name="attachment_filename" invisible="1"/>
+                                            <field name="attachment_file" string="Pièce jointe" widget="nt_binary_consult" filename="attachment_filename" readonly="not can_edit_line"/>
+                                        </group>
+                                    </form>
+                                </field>
+                            </group>
+                            <group string="Identification Formelle &amp; Suites">
+                                <group>
+                                    <field name="cause_identified" readonly="not can_edit_investigation"/>
+                                    <field name="root_causes" placeholder="Synthèse des causes racines avérées..." invisible="not cause_identified" readonly="not can_edit_investigation"/>
+                                </group>
+                                <group>
+                                    <field name="is_corrective_action_needed" widget="radio" options="{'horizontal': true}" readonly="not can_edit_investigation"/>
+                                    <field name="is_investigation_done" readonly="1" widget="boolean_toggle"/>
+                                    <field name="investigation_done_date" readonly="1" invisible="not investigation_done_date"/>
+                                </group>
+                            </group>
+                            <div class="mt-2" invisible="not can_create_corrective_action">
+                                <button name="action_create_corrective_action"
+                                        string="Créer Action Corrective (AC)"
+                                        type="object"
+                                        icon="fa-plus-circle"
+                                        class="btn-primary"/>
+                            </div>
+                            <group string="Validation Clôture Investigation RQ" invisible="not rq_close_investigation_approval">
+                                <field name="rq_close_investigation_approval" readonly="1"/>
+                                <field name="rq_investigation_rejection_reason" readonly="1" invisible="not rq_investigation_rejection_reason"/>
+                            </group>
+                        </page>
+
+                        <!-- Onglet 4 : Actions Curatives & Correctives associées -->
+                        <page string="Actions Associées (Curatives &amp; AC)" name="actions">
+                            <div class="alert alert-warning" role="alert" invisible="pending_action_count == 0">
+                                <strong>Verrou de clôture actif :</strong> Il reste <strong><field name="pending_action_count" readonly="1"/></strong> action(s) non clôturée(s). La fiche NC ne pourra être clôturée qu'après validation complète de toutes les actions par le RQ.
+                            </div>
+                            <div class="mb-2 d-flex gap-2" invisible="not can_manage_actions">
+                                <button name="action_create_curative_action"
+                                        string="Créer Action Curative"
+                                        type="object"
+                                        icon="fa-bolt"
+                                        class="btn-outline-warning"
+                                        invisible="not can_create_curative_action"/>
+                                <button name="action_create_corrective_action"
+                                        string="Créer Action Corrective (AC)"
+                                        type="object"
+                                        icon="fa-wrench"
+                                        class="btn-outline-primary"
+                                        invisible="not can_create_corrective_action"/>
+                            </div>
+                            <field name="action_ids" readonly="not can_manage_actions" context="{'default_nc_id': id, 'default_process_id': process_id}">
+                                <list string="Actions Liées" decoration-danger="sla_state in ('overdue', 'breached')" decoration-success="state == 'closed'">
+                                    <field name="name"/>
+                                    <field name="title"/>
+                                    <field name="action_type" widget="badge"/>
+                                    <field name="responsible_id" widget="many2one_avatar_user"/>
+                                    <field name="date_deadline"/>
+                                    <field name="sla_state" widget="badge"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                            <group string="Actions transverses rattachées" invisible="not additional_action_ids">
+                                <field name="additional_action_ids" nolabel="1" colspan="2" readonly="1">
+                                    <list string="Actions Transverses">
+                                        <field name="name"/>
+                                        <field name="title"/>
+                                        <field name="action_type" widget="badge"/>
+                                        <field name="responsible_id" widget="many2one_avatar_user"/>
+                                        <field name="date_deadline"/>
+                                        <field name="state" widget="badge"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </page>
+
+                        <!-- Onglet 5 : Traçabilité & Audit -->
+                        <page string="Historique &amp; Audit" name="audit">
+                            <group>
+                                <group string="Clôture &amp; Réouvertures">
+                                    <field name="closing_date" readonly="1"/>
+                                    <field name="reopen_count" readonly="1"/>
+                                    <field name="reopen_reason" readonly="1" invisible="not reopen_reason"/>
+                                </group>
+                                <group string="Annulation">
+                                    <field name="cancel_reason" readonly="1" invisible="not cancel_reason"/>
+                                </group>
+                            </group>
+                            <group string="Journal des Cycles de Réouverture" invisible="not cycle_ids">
+                                <field name="cycle_ids" nolabel="1" colspan="2" readonly="1">
+                                    <list string="Cycles de Réouverture">
+                                        <field name="cycle_number"/>
+                                        <field name="reopened_date"/>
+                                        <field name="reopened_by_id"/>
+                                        <field name="target_state"/>
+                                        <field name="reason"/>
+                                        <field name="previous_closing_date"/>
+                                        <field name="previous_sla_state"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter reload_on_follower="True"/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue Kanban Non-Conformités -->
+    <record id="view_quality_nc_kanban" model="ir.ui.view">
+        <field name="name">quality.nc.kanban</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" sample="1" records_draggable="0">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="severity"/>
+                <field name="process_id"/>
+                <field name="user_id"/>
+                <field name="investigation_deadline"/>
+                <field name="sla_state"/>
+                <field name="action_count"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between mb-2">
+                            <strong class="text-primary"><field name="name"/></strong>
+                            <field name="severity" widget="badge" decoration-danger="severity == 'critical'" decoration-warning="severity == 'major'" decoration-info="severity == 'minor'"/>
+                        </div>
+                        <div class="fw-bold mb-1"><field name="title"/></div>
+                        <div class="text-muted small mb-2"><field name="process_id"/></div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div>
+                                <span t-if="record.action_count.raw_value > 0" class="badge text-bg-light">
+                                    <i class="fa fa-tasks me-1" title="Actions"/> <t t-out="record.action_count.raw_value"/> actions
+                                </span>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <field name="sla_state" widget="badge" decoration-danger="sla_state in ('overdue', 'breached')" decoration-warning="sla_state == 'warning'" decoration-success="sla_state in ('ontime', 'respected')"/>
+                                <field name="user_id" widget="many2one_avatar_user"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Vue Recherche Non-Conformités -->
+    <record id="view_quality_nc_search" model="ir.ui.view">
+        <field name="name">quality.nc.search</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher Non-Conformités">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="process_id"/>
+                <field name="pilot_id"/>
+                <field name="user_id" string="Déclarant"/>
+                <field name="x_detected_by_employee_id" string="Personne ayant détecté la NC"/>
+                <field name="investigator_ids"/>
+                <field name="cause_category_id"/>
+                
+                <filter string="Mes Déclarations" name="my_declarations" domain="[('user_id', '=', uid)]"/>
+                <filter string="Mes Investigations" name="my_investigations" domain="[('investigator_ids', 'in', [uid]), ('state', 'not in', ('closed', 'rejected', 'cancel'))]"/>
+                <filter string="Processus dont je suis Pilote" name="my_process_nc" domain="['|', ('pilot_id', '=', uid), ('process_id.backup_pilot_id', '=', uid)]"/>
+                <separator/>
+                <filter string="En Retard SLA" name="overdue" domain="[('state', 'not in', ('investigation_closed', 'closed', 'rejected', 'cancel')), '|', ('sla_state', '=', 'overdue'), '&amp;', ('investigation_deadline', '!=', False), ('investigation_deadline', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Échéance Proche (J-X)" name="warning_j3" domain="[('state', 'not in', ('investigation_closed', 'closed', 'rejected', 'cancel')), ('sla_state', '=', 'warning')]"/>
+                <separator/>
+                <filter string="Critiques" name="critical" domain="[('severity', '=', 'critical')]"/>
+                <filter string="Majeures" name="major" domain="[('severity', '=', 'major')]"/>
+                <filter string="Mineures" name="minor" domain="[('severity', '=', 'minor')]"/>
+                <separator/>
+                <filter string="En Cours de Traitement" name="in_progress" domain="[('state', 'in', ('submitted', 'additional_info', 'in_investigation', 'investigation_closed'))]"/>
+                <filter string="Attente Évaluation RQ" name="submitted" domain="[('state', '=', 'submitted')]"/>
+                <filter string="En Investigation" name="investigation" domain="[('state', '=', 'in_investigation')]"/>
+                <filter string="Investigation Clôturée" name="investigation_closed" domain="[('state', '=', 'investigation_closed')]"/>
+                <filter string="Clôturées" name="closed" domain="[('state', '=', 'closed')]"/>
+                <filter string="Refusées / Annulées" name="rejected_or_cancel" domain="[('state', 'in', ('rejected', 'cancel'))]"/>
+                <filter string="Réouvertes" name="reopened" domain="[('reopen_count', '>', 0)]"/>
+
+                <group expand="0" string="Regrouper par">
+                    <filter string="Processus" name="group_process" context="{'group_by': 'process_id'}"/>
+                    <filter string="Catégorie de Cause" name="group_cause_category" context="{'group_by': 'cause_category_id'}"/>
+                    <filter string="Criticité" name="group_severity" context="{'group_by': 'severity'}"/>
+                    <filter string="Statut" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Déclarant" name="group_declarant" context="{'group_by': 'user_id'}"/>
+                    <filter string="Direction / Service" name="group_department" context="{'group_by': 'department_id'}"/>
+                    <filter string="Mois de Déclaration" name="group_date" context="{'group_by': 'date_nc:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Vue Graphique Non-Conformités -->
+    <record id="view_quality_nc_graph" model="ir.ui.view">
+        <field name="name">quality.nc.graph</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <graph string="Analyse des Non-Conformités" type="bar" sample="1">
+                <field name="process_id"/>
+                <field name="severity"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Vue Tableau Croisé (Pivot) Non-Conformités -->
+    <record id="view_quality_nc_pivot" model="ir.ui.view">
+        <field name="name">quality.nc.pivot</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <pivot string="Tableau de Bord des Non-Conformités" sample="1">
+                <field name="process_id" type="row"/>
+                <field name="severity" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Action Fenêtre Non-Conformités -->
+    <record id="action_quality_nc" model="ir.actions.act_window">
+        <field name="name">Fiches de Non-Conformité</field>
+        <field name="res_model">quality.nc</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_quality_nc_search"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Déclarez une nouvelle non-conformité constatée.
+            </p>
+        </field>
+    </record>
+</odoo>
+

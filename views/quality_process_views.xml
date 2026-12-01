@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Arborescence Processus -->
+    <record id="view_quality_process_tree" model="ir.ui.view">
+        <field name="name">quality.process.list</field>
+        <field name="model">quality.process</field>
+        <field name="arch" type="xml">
+            <list string="Référentiel des Processus IQM" decoration-muted="not active">
+                <field name="code" decoration-bf="1"/>
+                <field name="name" decoration-bf="1"/>
+                <field name="process_type" widget="badge"
+                       decoration-primary="process_type == 'management'"
+                       decoration-success="process_type == 'realization'"
+                       decoration-info="process_type == 'support'"/>
+                <field name="pilot_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="backup_pilot_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="department_id" optional="hide"/>
+                <field name="nc_count" string="Nb NC" sum="Total NC"/>
+                <field name="action_count" string="Nb Actions" sum="Total Actions"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire Processus -->
+    <record id="view_quality_process_form" model="ir.ui.view">
+        <field name="name">quality.process.form</field>
+        <field name="model">quality.process</field>
+        <field name="arch" type="xml">
+            <form string="Processus IQM">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_nc" type="object" class="oe_stat_button" icon="fa-exclamation-triangle">
+                            <field name="nc_count" widget="statinfo" string="Non-Conformités"/>
+                        </button>
+                        <button name="action_view_actions" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="action_count" widget="statinfo" string="Actions Qualité"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Intitulé du Processus"/>
+                        <h1>
+                            <field name="name" placeholder="Ex: Développements &amp; Solutions Digitales"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code" placeholder="Ex: R5"/>
+                            <field name="process_type" widget="radio"/>
+                            <field name="pilot_id" placeholder="À compléter"/>
+                            <field name="backup_pilot_id"/>
+                        </group>
+                        <group>
+                            <field name="department_id"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description et Périmètre" name="description">
+                            <field name="description" placeholder="Détaillez les activités couvertes, objectifs et interactions de ce processus..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue Recherche Processus -->
+    <record id="view_quality_process_search" model="ir.ui.view">
+        <field name="name">quality.process.search</field>
+        <field name="model">quality.process</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher Processus">
+                <field name="name" string="Processus" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="pilot_id"/>
+                <field name="department_id"/>
+                <filter string="Actifs" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archivés" name="inactive" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter string="Catégorie IQM" name="group_type" context="{'group_by': 'process_type'}"/>
+                    <filter string="Pilote" name="group_pilot" context="{'group_by': 'pilot_id'}"/>
+                    <filter string="Direction / Service" name="group_dept" context="{'group_by': 'department_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action Fenêtre Processus -->
+    <record id="action_quality_process" model="ir.actions.act_window">
+        <field name="name">Processus IQM</field>
+        <field name="res_model">quality.process</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quality_process_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Définissez les processus internes de l'IQM (DOQC NEUROTECH).
+            </p>
+        </field>
+    </record>
+</odoo>
+

@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Catégorie de Sécurité Qualité -->
+    <record id="module_category_quality_management" model="ir.module.category">
+        <field name="name">Gestion de la Qualité (DOQC)</field>
+        <field name="description">Gestion des Non-Conformités et des Actions Curatives / Correctives</field>
+        <field name="sequence">30</field>
+    </record>
+
+    <!-- =========================================================================
+         LES 2 GROUPES D'UTILISATEURS DU SYSTÈME QUALITÉ (DOQC)
+         1. Utilisateur (Déclarants, Pilotes de processus, Investigateurs, Resp. d'action)
+         2. Responsable Qualité (RQ) (Attribué par l'Administrateur système)
+         ========================================================================= -->
+
+    <!-- 1. Utilisateur -->
+    <record id="group_quality_user" model="res.groups">
+        <field name="name">Utilisateur</field>
+        <field name="category_id" ref="module_category_quality_management"/>
+        <field name="comment">Collaborateur du système Qualité : déclare les NC, pilote ses processus rattachés, réalise les investigations et exécute les actions qui lui sont affectées.</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- 2. Responsable Qualité (RQ) -->
+    <record id="group_quality_manager" model="res.groups">
+        <field name="name">Responsable Qualité (RQ)</field>
+        <field name="category_id" ref="module_category_quality_management"/>
+        <field name="comment">Évalue la recevabilité de chaque NC ainsi que sa criticité, pilote le processus global, valide la clôture et l'efficacité des actions.</field>
+        <field name="implied_ids" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <!-- Groupes techniques internes (non affichés dans la liste des groupes d'utilisateurs) -->
+    <record id="group_quality_action_responsible" model="res.groups">
+        <field name="name">Responsable d'action</field>
+        <field name="category_id" eval="False"/>
+        <field name="implied_ids" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <record id="group_quality_investigator" model="res.groups">
+        <field name="name">Membre d'équipe / Investigateur</field>
+        <field name="category_id" eval="False"/>
+        <field name="implied_ids" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <record id="group_quality_pilot" model="res.groups">
+        <field name="name">Pilote de processus</field>
+        <field name="category_id" eval="False"/>
+        <field name="implied_ids" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <record id="group_quality_admin" model="res.groups">
+        <field name="name">Administrateur système</field>
+        <field name="category_id" eval="False"/>
+        <field name="comment">Paramètre les référentiels (processus, délais, modèles de courrier), gère les droits d'accès.</field>
+        <field name="implied_ids" eval="[(4, ref('group_quality_user')), (4, ref('base.group_system')), (4, ref('hr.group_hr_manager'))]"/>
+    </record>
+
+    <!-- Groupe technique interne Direction (hors des 6 rôles métiers DOQC) -->
+    <record id="group_quality_direction" model="res.groups">
+        <field name="name">Direction (DOQC / DEX / PDG)</field>
+        <field name="category_id" eval="False"/>
+        <field name="comment">Reçoit les notifications immédiates de NC critiques et accède aux tableaux de bord de pilotage.</field>
+        <field name="implied_ids" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <!-- Rattachement automatique : Tout collaborateur est Déclarant, L'administrateur est RQ & Admin système -->
+    <function model="res.users" name="_init_quality_default_groups"/>
+
+    <!-- RÈGLES DE SÉCURITÉ (RECORD RULES) -->
+    <!-- Lecture transverse intégrale réservée au Responsable Qualité (RQ) -->
+    <record id="rule_quality_nc_manager" model="ir.rule">
+        <field name="name">NC : Lecture Transverse Responsable Qualité (RQ)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(6, 0, [ref('group_quality_manager')])]"/>
+    </record>
+
+    <!-- Lecture Admin & Direction : uniquement après transmission/décision du RQ -->
+    <record id="rule_quality_nc_admin_direction" model="ir.rule">
+        <field name="name">NC : Lecture Admin &amp; Direction (après décision RQ)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="domain_force">[('state', 'not in', ('draft', 'submitted', 'additional_info'))]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_admin')), (4, ref('group_quality_direction'))]"/>
+    </record>
+
+    <!-- Écriture / Suppression complète réservée au Responsable Qualité (RQ) -->
+    <record id="rule_quality_nc_rq_write" model="ir.rule">
+        <field name="name">NC : Droits complets Responsable Qualité (RQ)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(6, 0, [ref('group_quality_manager')])]"/>
+    </record>
+
+    <!-- Purge / Suppression technique pour l'Administrateur système -->
+    <record id="rule_quality_nc_admin_unlink" model="ir.rule">
+        <field name="name">NC : Purge technique Administrateur système</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(4, ref('group_quality_admin'))]"/>
+    </record>
+
+    <record id="rule_quality_action_manager" model="ir.rule">
+        <field name="name">Actions : Lecture Transverse RQ, Admin et Direction</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_manager')), (4, ref('group_quality_admin')), (4, ref('group_quality_direction'))]"/>
+    </record>
+
+    <record id="rule_quality_action_rq_write" model="ir.rule">
+        <field name="name">Actions : Droits complets Responsable Qualité (RQ)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(6, 0, [ref('group_quality_manager')])]"/>
+    </record>
+
+    <record id="rule_quality_action_admin_unlink" model="ir.rule">
+        <field name="name">Actions : Purge technique Administrateur système</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(4, ref('group_quality_admin'))]"/>
+    </record>
+
+    <!-- Règle pour les Pilotes (titulaires & suppléants) et Investigateurs (uniquement après décision RQ, ou si déclarant) -->
+    <record id="rule_quality_nc_pilot" model="ir.rule">
+        <field name="name">NC : Pilote, Suppléant et Investigateurs (après décision RQ)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="domain_force">['|', ('user_id', 'in', user.get_active_delegator_ids()), '&amp;', ('state', 'not in', ('draft', 'submitted', 'additional_info')), '|', ('pilot_id', 'in', user.get_active_delegator_ids()), '|', ('process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), ('investigator_ids', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_pilot')), (4, ref('group_quality_investigator'))]"/>
+    </record>
+
+    <!-- Règle de LECTURE fine : chacun ne voit que les NC qui le concernent selon le statut -->
+    <record id="rule_quality_nc_user" model="ir.rule">
+        <field name="name">NC : Lecture Collaborateur par Statut (Acteurs concernés uniquement)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else ['|', ('user_id', 'in', user.get_active_delegator_ids()), '&amp;', ('state', 'not in', ('draft', 'submitted', 'additional_info')), '|', ('process_id.pilot_id', 'in', user.get_active_delegator_ids()), '|', ('process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), '|', ('investigator_ids', 'in', user.get_active_delegator_ids()), '|', ('action_responsible_ids', 'in', user.get_active_delegator_ids()), ('department_id.manager_id.user_id', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <!-- Règle d'ÉCRITURE stricte : un utilisateur ne peut modifier que SES NC ou celles qu'il pilote / investigue / supplée après décision RQ -->
+    <record id="rule_quality_nc_user_write" model="ir.rule">
+        <field name="name">NC : Écriture stricte Acteurs du dossier uniquement</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else ['|', ('user_id', 'in', user.get_active_delegator_ids()), '&amp;', ('state', 'not in', ('draft', 'submitted', 'additional_info')), '|', ('process_id.pilot_id', 'in', user.get_active_delegator_ids()), '|', ('process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), ('investigator_ids', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <!-- Règles sur les lignes du Rapport d'Investigation (alignées sur la visibilité & droits NC) -->
+    <record id="rule_quality_nc_investigation_line_manager" model="ir.rule">
+        <field name="name">Lignes Investigation : Accès Complet RQ</field>
+        <field name="model_id" ref="model_quality_nc_investigation_line"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(6, 0, [ref('group_quality_manager')])]"/>
+    </record>
+
+    <record id="rule_quality_nc_investigation_line_admin_direction" model="ir.rule">
+        <field name="name">Lignes Investigation : Lecture Admin &amp; Direction (après décision RQ)</field>
+        <field name="model_id" ref="model_quality_nc_investigation_line"/>
+        <field name="domain_force">[('nc_id.state', 'not in', ('draft', 'submitted', 'additional_info'))]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_admin')), (4, ref('group_quality_direction'))]"/>
+    </record>
+
+    <record id="rule_quality_nc_investigation_line_pilot" model="ir.rule">
+        <field name="name">Lignes Investigation : Pilote, Suppléant et Investigateurs</field>
+        <field name="model_id" ref="model_quality_nc_investigation_line"/>
+        <field name="domain_force">['|', ('nc_id.user_id', 'in', user.get_active_delegator_ids()), '&amp;', ('nc_id.state', 'not in', ('draft', 'submitted', 'additional_info')), '|', ('nc_id.pilot_id', 'in', user.get_active_delegator_ids()), '|', ('nc_id.process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), ('nc_id.investigator_ids', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(4, ref('group_quality_pilot')), (4, ref('group_quality_investigator'))]"/>
+    </record>
+
+    <record id="rule_quality_nc_investigation_line_user" model="ir.rule">
+        <field name="name">Lignes Investigation : Lecture Collaborateur par Statut (Acteurs concernés uniquement)</field>
+        <field name="model_id" ref="model_quality_nc_investigation_line"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else ['|', ('nc_id.user_id', 'in', user.get_active_delegator_ids()), '&amp;', ('nc_id.state', 'not in', ('draft', 'submitted', 'additional_info')), '|', ('nc_id.process_id.pilot_id', 'in', user.get_active_delegator_ids()), '|', ('nc_id.process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), '|', ('nc_id.investigator_ids', 'in', user.get_active_delegator_ids()), '|', ('nc_id.action_responsible_ids', 'in', user.get_active_delegator_ids()), ('nc_id.department_id.manager_id.user_id', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <record id="rule_quality_nc_investigation_line_user_write" model="ir.rule">
+        <field name="name">Lignes Investigation : Écriture Acteurs du dossier uniquement</field>
+        <field name="model_id" ref="model_quality_nc_investigation_line"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else ['|', ('nc_id.user_id', 'in', user.get_active_delegator_ids()), '&amp;', ('nc_id.state', 'not in', ('draft', 'submitted', 'additional_info')), '|', ('nc_id.process_id.pilot_id', 'in', user.get_active_delegator_ids()), '|', ('nc_id.process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), ('nc_id.investigator_ids', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <!-- Règle de LECTURE Actions : Responsable, Initiateur, Pilote/Suppléant ou Acteur NC -->
+    <record id="rule_quality_action_user" model="ir.rule">
+        <field name="name">Action : Lecture Responsable, Initiateur, Pilote ou Acteur NC</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else ['|', ('responsible_id', 'in', user.get_active_delegator_ids()), '|', ('initiator_id', 'in', user.get_active_delegator_ids()), '|', ('process_id.pilot_id', 'in', user.get_active_delegator_ids()), '|', ('process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), '|', ('nc_id.user_id', 'in', user.get_active_delegator_ids()), '|', ('nc_id.investigator_ids', 'in', user.get_active_delegator_ids()), '|', ('nc_id.department_id.manager_id.user_id', 'in', user.get_active_delegator_ids()), '|', ('additional_nc_ids.user_id', 'in', user.get_active_delegator_ids()), '|', ('additional_nc_ids.investigator_ids', 'in', user.get_active_delegator_ids()), ('additional_nc_ids.department_id.manager_id.user_id', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_user')), (4, ref('group_quality_action_responsible'))]"/>
+    </record>
+
+    <!-- Règle d'ÉCRITURE Actions : uniquement Responsable, Initiateur, Pilote ou Investigateur de la NC -->
+    <record id="rule_quality_action_user_write" model="ir.rule">
+        <field name="name">Action : Écriture stricte Responsable, Initiateur ou Pilote</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else ['|', ('responsible_id', 'in', user.get_active_delegator_ids()), '|', ('initiator_id', 'in', user.get_active_delegator_ids()), '|', ('process_id.pilot_id', 'in', user.get_active_delegator_ids()), '|', ('process_id.backup_pilot_id', 'in', user.get_active_delegator_ids()), '|', ('nc_id.investigator_ids', 'in', user.get_active_delegator_ids()), ('additional_nc_ids.investigator_ids', 'in', user.get_active_delegator_ids())]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_user')), (4, ref('group_quality_action_responsible'))]"/>
+    </record>
+
+    <!-- Règles sur les Délégations (lecture délégant/délégué, modification réservée au délégant / RQ / Admin) -->
+    <record id="rule_quality_delegation_manager" model="ir.rule">
+        <field name="name">Délégation : Accès Transverse RQ &amp; Admin</field>
+        <field name="model_id" ref="model_quality_delegation"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_quality_manager')), (4, ref('group_quality_admin'))]"/>
+    </record>
+
+    <record id="rule_quality_delegation_user" model="ir.rule">
+        <field name="name">Délégation : Lecture (Délégant / Délégué)</field>
+        <field name="model_id" ref="model_quality_delegation"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else ['|', ('delegator_id', '=', user.id), ('delegate_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="groups" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+
+    <record id="rule_quality_delegation_user_write" model="ir.rule">
+        <field name="name">Délégation : Écriture réservée au Titulaire</field>
+        <field name="model_id" ref="model_quality_delegation"/>
+        <field name="domain_force">[(1, '=', 1)] if user.is_effective_quality_manager() else [('delegator_id', '=', user.id)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(4, ref('group_quality_user'))]"/>
+    </record>
+</odoo>

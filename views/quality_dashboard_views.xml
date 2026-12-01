@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Formulaire : Tableau de Bord Exécutif DOQC (KPI) -->
+    <record id="view_quality_dashboard_form" model="ir.ui.view">
+        <field name="name">quality.dashboard.form</field>
+        <field name="model">quality.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="Tableau de Bord Pilotage Qualité DOQC" create="0" delete="0">
+                <sheet>
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <div>
+                            <h2 class="mb-0 text-primary">Tableau de Bord Pilotage Qualité (DOQC)</h2>
+                            <span class="text-muted">Indicateurs temps réel des Non-Conformités, Délais SLA, Actions et Récurrences</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button name="action_open_ncs" string="Voir Fiches NC" type="object" icon="fa-list" class="btn-secondary"/>
+                            <button name="action_open_overdue_ncs" string="NC en Retard" type="object" icon="fa-exclamation-triangle" class="btn-outline-danger"/>
+                            <button name="action_open_actions" string="Voir Actions" type="object" icon="fa-tasks" class="btn-secondary"/>
+                            <button name="action_open_archive_wizard" string="Archivage ZIP" type="object" icon="fa-download" class="btn-primary"/>
+                        </div>
+                    </div>
+
+                    <group string="Filtres d'analyse dynamique" col="4">
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="process_id" options="{'no_create': True}"/>
+                        <field name="severity"/>
+                    </group>
+
+                    <div class="row g-2 my-3 text-center">
+                        <div class="col-md-2 col-sm-4">
+                            <div class="card border-primary h-100 p-2 shadow-sm">
+                                <div class="text-muted small">Total NC</div>
+                                <div class="fs-2 fw-bold text-primary"><field name="nc_total_count" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="card border-info h-100 p-2 shadow-sm">
+                                <div class="text-muted small">NC En cours</div>
+                                <div class="fs-2 fw-bold text-info"><field name="nc_open_count" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="card border-success h-100 p-2 shadow-sm">
+                                <div class="text-muted small">NC Clôturées</div>
+                                <div class="fs-2 fw-bold text-success"><field name="nc_closed_count" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="card border-danger h-100 p-2 shadow-sm">
+                                <div class="text-muted small">NC En Retard SLA</div>
+                                <div class="fs-2 fw-bold text-danger"><field name="nc_overdue_count" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="card border-warning h-100 p-2 shadow-sm">
+                                <div class="text-muted small">Actions En cours</div>
+                                <div class="fs-2 fw-bold text-warning"><field name="action_open_count" readonly="1"/></div>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="card border-danger h-100 p-2 shadow-sm">
+                                <div class="text-muted small">Actions En Retard</div>
+                                <div class="fs-2 fw-bold text-danger"><field name="action_overdue_count" readonly="1"/></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3 text-center">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card bg-light h-100 p-2">
+                                <div class="text-muted small fw-bold">Respect SLA Investigation (%)</div>
+                                <div class="fs-3 fw-bold text-primary"><field name="sla_investigation_rate" readonly="1"/> %</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card bg-light h-100 p-2">
+                                <div class="text-muted small fw-bold">Respect SLA Curatif (%)</div>
+                                <div class="fs-3 fw-bold text-warning"><field name="sla_curative_rate" readonly="1"/> %</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card bg-light h-100 p-2">
+                                <div class="text-muted small fw-bold">Respect SLA AC (%)</div>
+                                <div class="fs-3 fw-bold text-info"><field name="sla_corrective_rate" readonly="1"/> %</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6">
+                            <div class="card bg-light h-100 p-2">
+                                <div class="text-muted small fw-bold">Efficacité 1er Contrôle (%)</div>
+                                <div class="fs-3 fw-bold text-success"><field name="first_pass_effectiveness_rate" readonly="1"/> %</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <field name="dashboard_tables_html" readonly="1" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action : Tableau de Bord Pilotage DOQC -->
+    <record id="action_quality_dashboard_home" model="ir.actions.act_window">
+        <field name="name">Tableau de Bord Pilotage DOQC</field>
+        <field name="res_model">quality.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_quality_dashboard_form"/>
+        <field name="target">inline</field>
+    </record>
+
+    <!-- Vue Graphique : Répartition des NC par Statut et Criticité -->
+    <record id="view_quality_nc_dashboard_graph_status" model="ir.ui.view">
+        <field name="name">quality.nc.dashboard.graph.status</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <graph string="NC par Statut &amp; Criticité" type="bar" sample="1">
+                <field name="state"/>
+                <field name="severity"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Vue Graphique : Respect des Délais SLA (Investigation) -->
+    <record id="view_quality_nc_dashboard_graph_sla" model="ir.ui.view">
+        <field name="name">quality.nc.dashboard.graph.sla</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <graph string="Taux de Respect des Délais SLA" type="pie" sample="1">
+                <field name="sla_state"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Vue Graphique : Top Causes Récurrentes -->
+    <record id="view_quality_nc_dashboard_graph_causes" model="ir.ui.view">
+        <field name="name">quality.nc.dashboard.graph.causes</field>
+        <field name="model">quality.nc</field>
+        <field name="arch" type="xml">
+            <graph string="Top Catégories de Causes Récurrentes" type="bar" sample="1">
+                <field name="cause_category_id"/>
+                <field name="severity"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Vue Référentiel : Catégories de Causes Récurrentes -->
+    <record id="view_quality_cause_category_tree" model="ir.ui.view">
+        <field name="name">quality.cause.category.list</field>
+        <field name="model">quality.cause.category</field>
+        <field name="arch" type="xml">
+            <list string="Catégories de Causes Récurrentes" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quality_cause_category" model="ir.actions.act_window">
+        <field name="name">Catégories de Causes Récurrentes</field>
+        <field name="res_model">quality.cause.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Action Reporting : Analyse des Non-Conformités -->
+    <record id="action_quality_nc_dashboard_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse des Non-Conformités</field>
+        <field name="res_model">quality.nc</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="view_id" ref="view_quality_nc_dashboard_graph_status"/>
+        <field name="context">{'search_default_group_process': 1}</field>
+    </record>
+
+    <!-- Action Reporting : Performance SLA -->
+    <record id="action_quality_sla_dashboard_analysis" model="ir.actions.act_window">
+        <field name="name">Indicateurs de Délais &amp; SLA</field>
+        <field name="res_model">quality.nc</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="view_id" ref="view_quality_nc_dashboard_graph_sla"/>
+    </record>
+
+    <!-- Action Reporting : Top Causes Récurrentes -->
+    <record id="action_quality_causes_dashboard_analysis" model="ir.actions.act_window">
+        <field name="name">Top Causes Récurrentes</field>
+        <field name="res_model">quality.nc</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="view_id" ref="view_quality_nc_dashboard_graph_causes"/>
+        <field name="context">{'search_default_group_cause_category': 1}</field>
+    </record>
+
+    <!-- Action Reporting : Actions Qualité -->
+    <record id="action_quality_action_dashboard_analysis" model="ir.actions.act_window">
+        <field name="name">Analyse des Actions</field>
+        <field name="res_model">quality.action</field>
+        <field name="view_mode">graph,pivot,list</field>
+        <field name="context">{'search_default_group_type': 1}</field>
+    </record>
+</odoo>

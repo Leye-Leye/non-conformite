@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Arborescence Actions -->
+    <record id="view_quality_action_tree" model="ir.ui.view">
+        <field name="name">quality.action.list</field>
+        <field name="model">quality.action</field>
+        <field name="arch" type="xml">
+            <list string="Actions Qualité"
+                  decoration-danger="sla_state == 'overdue'"
+                  decoration-warning="sla_state == 'warning'"
+                  decoration-success="state == 'closed'"
+                  decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="action_type" widget="badge" decoration-info="action_type == 'preventive'" decoration-warning="action_type == 'curative'" decoration-danger="action_type == 'corrective'" decoration-success="action_type == 'improvement'"/>
+                <field name="origin_type"/>
+                <field name="nc_id" optional="show"/>
+                <field name="responsible_id" widget="many2one_avatar_user"/>
+                <field name="process_id"/>
+                <field name="date_deadline"/>
+                <field name="sla_state" widget="badge" decoration-danger="sla_state in ('overdue', 'breached')" decoration-warning="sla_state == 'warning'" decoration-success="sla_state in ('ontime', 'respected')"/>
+                <field name="state" widget="badge" decoration-info="state in ('waiting_approval', 'waiting_implementation')" decoration-warning="state == 'waiting_confirmation'" decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire Action -->
+    <record id="view_quality_action_form" model="ir.ui.view">
+        <field name="name">quality.action.form</field>
+        <field name="model">quality.action</field>
+        <field name="arch" type="xml">
+            <form string="Action Qualité" class="o_nt_quality_form">
+                <header>
+                    <button name="action_propose" string="Proposer l'Action" type="object" class="btn-primary" invisible="not can_propose_action"/>
+                    <button name="action_approve" string="Accepter l'Action &amp; l'Échéance" type="object" class="btn-success" invisible="not can_respond_action"/>
+                    <button name="action_contest" string="Contester / Refuser" type="object" class="btn-danger" invisible="not can_respond_action"/>
+                    <button name="action_mark_completed" string="Marquer comme Réalisée" type="object" class="btn-primary" invisible="not can_complete_action"/>
+                    <button name="action_rq_validate_closure" string="Valider Clôture (RQ)" type="object" class="btn-success" invisible="not can_rq_validate_action"/>
+                    <button name="action_cancel" string="Annuler" type="object" class="btn-secondary" invisible="not can_cancel_action"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,waiting_approval,waiting_implementation,waiting_confirmation,closed"/>
+                </header>
+                <sheet>
+                    <!-- Droits dynamiques calculés selon l'utilisateur connecté et le statut -->
+                    <field name="can_edit_setup" invisible="1"/>
+                    <field name="can_edit_deadline" invisible="1"/>
+                    <field name="can_edit_proofs" invisible="1"/>
+                    <field name="can_propose_action" invisible="1"/>
+                    <field name="can_respond_action" invisible="1"/>
+                    <field name="can_complete_action" invisible="1"/>
+                    <field name="can_rq_validate_action" invisible="1"/>
+                    <field name="can_cancel_action" invisible="1"/>
+                    <field name="can_modify_current_phase" invisible="1"/>
+                    <field name="forbid_nc_origin_ui" invisible="1"/>
+
+                    <div class="alert alert-info" role="alert" invisible="not forbid_nc_origin_ui or id">
+                        <strong>Information :</strong> Depuis « Mes Actions à Réaliser », la création d'une action liée à une Non-Conformité est désactivée (choisissez une autre origine ou créez l'action depuis la fiche NC).
+                    </div>
+
+                    <div class="alert alert-secondary o_nt_readonly_banner" role="alert" invisible="can_modify_current_phase">
+                        <strong><i class="fa fa-lock me-1"/> Accès en lecture seule sur cette phase :</strong>
+                        <field name="current_actor_hint" readonly="1" class="d-inline ms-1"/>
+                    </div>
+
+                    <div class="alert alert-danger" role="alert" invisible="sla_state != 'overdue' or state == 'closed'">
+                        <strong>Attention :</strong> Cette action est actuellement en dépassement d'échéance SLA !
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'returned'">
+                        <strong>Action retournée pour rectification :</strong>
+                        <field name="refusal_reason" readonly="1"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Référence Action"/>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                        <label for="title" string="Intitulé de l'action"/>
+                        <h2>
+                            <field name="title" placeholder="Ex: Mise en place d'un contrôle automatique de validation..." readonly="not can_edit_setup"/>
+                        </h2>
+                    </div>
+                    <group>
+                        <group string="Typologie et Origine">
+                            <field name="action_type" widget="radio" options="{'horizontal': true}" readonly="not can_edit_setup"/>
+                            <field name="origin_type" readonly="not can_edit_setup"/>
+                            <field name="additional_origin_ids" widget="many2many_tags" options="{'no_create': True}" domain="[('code', '!=', 'nc')] if forbid_nc_origin_ui else []" readonly="not can_edit_setup"/>
+                            <field name="nc_id" invisible="origin_type != 'nc' or forbid_nc_origin_ui" options="{'no_create': True}" readonly="not can_edit_setup"/>
+                            <field name="additional_nc_ids" widget="many2many_tags" invisible="origin_type != 'nc' or forbid_nc_origin_ui" options="{'no_create': True}" readonly="not can_edit_setup"/>
+                            <field name="audit_internal_ref" invisible="origin_type != 'internal_audit'" readonly="not can_edit_setup"/>
+                            <field name="audit_external_org" invisible="origin_type != 'external_audit'" readonly="not can_edit_setup"/>
+                            <field name="audit_external_year" invisible="origin_type != 'external_audit'" readonly="not can_edit_setup"/>
+                            <field name="management_review_year" invisible="origin_type != 'management_review'" readonly="not can_edit_setup"/>
+                            <field name="process_id" readonly="not can_edit_setup"/>
+                        </group>
+                        <group string="Responsabilités &amp; Échéances">
+                            <field name="initiator_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="responsible_id" widget="many2one_avatar_user" readonly="not can_edit_setup"/>
+                            <field name="date_create" readonly="1"/>
+                            <field name="date_deadline" readonly="not can_edit_deadline"/>
+                            <field name="date_completion" readonly="1" invisible="not date_completion"/>
+                            <field name="date_closed" readonly="1" invisible="not date_closed"/>
+                            <field name="sla_state" widget="badge" decoration-danger="sla_state in ('overdue', 'breached')" decoration-warning="sla_state == 'warning'" decoration-success="sla_state in ('ontime', 'respected')"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Contexte &amp; Action Proposée" name="description">
+                            <group>
+                                <field name="origin_description" placeholder="Description du problème, contexte ou référence système d'origine..." readonly="not can_edit_setup"/>
+                                <field name="action_proposed" placeholder="Description claire et opérationnelle de l'action à mener..." readonly="not can_edit_setup"/>
+                            </group>
+                        </page>
+                        <page string="Preuves &amp; Réalisation" name="proofs">
+                            <group>
+                                <field name="proof_description" placeholder="Compte-rendu d'exécution de l'action, constats de tests, résultats mesurés..." readonly="not can_edit_proofs"/>
+                                <field name="proof_attachment_ids" widget="many2many_binary" string="Pièces jointes justificatives" readonly="not can_edit_proofs"/>
+                            </group>
+                        </page>
+                        <page string="Validation &amp; Décision RQ" name="rq_validation">
+                            <group>
+                                <field name="rq_confirmation" readonly="1"/>
+                                <field name="rq_rejection_notes" readonly="1" invisible="not rq_rejection_notes"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter reload_on_follower="True"/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue Kanban Actions -->
+    <record id="view_quality_action_kanban" model="ir.ui.view">
+        <field name="name">quality.action.kanban</field>
+        <field name="model">quality.action</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" sample="1" records_draggable="0">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="action_type"/>
+                <field name="responsible_id"/>
+                <field name="date_deadline"/>
+                <field name="sla_state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between mb-2">
+                            <strong class="text-primary"><field name="name"/></strong>
+                            <field name="sla_state" widget="badge" decoration-danger="sla_state in ('overdue', 'breached')" decoration-warning="sla_state == 'warning'" decoration-success="sla_state in ('ontime', 'respected')"/>
+                        </div>
+                        <div class="fw-bold mb-1"><field name="title"/></div>
+                        <div class="text-muted small mb-2"><field name="process_id"/></div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <field name="action_type" widget="badge"/>
+                            <field name="responsible_id" widget="many2one_avatar_user"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Vue Recherche Actions -->
+    <record id="view_quality_action_search" model="ir.ui.view">
+        <field name="name">quality.action.search</field>
+        <field name="model">quality.action</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher Actions">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="responsible_id"/>
+                <field name="process_id"/>
+                <field name="nc_id"/>
+                <filter string="Mes Actions à Réaliser" name="my_actions" domain="[('responsible_id', '=', uid), ('state', 'not in', ('closed', 'cancel'))]"/>
+                <filter string="Actions de mon Processus" name="my_process_actions" domain="['|', ('process_id.pilot_id', '=', uid), ('process_id.backup_pilot_id', '=', uid)]"/>
+                <separator/>
+                <filter string="En Retard SLA" name="overdue" domain="[('state', 'not in', ('closed', 'cancel')), '|', ('sla_state', '=', 'overdue'), '&amp;', ('date_deadline', '!=', False), ('date_deadline', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Échéance Proche (J-X)" name="warning_j3" domain="[('state', 'not in', ('closed', 'cancel')), ('sla_state', '=', 'warning')]"/>
+                <separator/>
+                <filter string="Curatives" name="type_curative" domain="[('action_type', '=', 'curative')]"/>
+                <filter string="Correctives (AC)" name="type_corrective" domain="[('action_type', '=', 'corrective')]"/>
+                <filter string="Préventives (AP)" name="type_preventive" domain="[('action_type', '=', 'preventive')]"/>
+                <filter string="Amélioration continue" name="type_improvement" domain="[('action_type', '=', 'improvement')]"/>
+                <separator/>
+                <filter string="Brouillons" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="En Cours d'Exécution" name="running" domain="[('state', 'in', ('waiting_approval', 'waiting_implementation', 'waiting_confirmation'))]"/>
+                <filter string="Contestées / Retournées" name="returned" domain="[('state', '=', 'returned')]"/>
+                <filter string="En Attente Confirmation RQ" name="waiting_confirmation" domain="[('state', '=', 'waiting_confirmation')]"/>
+                <filter string="Clôturées" name="closed" domain="[('state', '=', 'closed')]"/>
+                <filter string="Annulées" name="cancel" domain="[('state', '=', 'cancel')]"/>
+                <group expand="0" string="Regrouper par">
+                    <filter string="Typologie" name="group_type" context="{'group_by': 'action_type'}"/>
+                    <filter string="Origine" name="group_origin" context="{'group_by': 'origin_type'}"/>
+                    <filter string="Responsable" name="group_responsible" context="{'group_by': 'responsible_id'}"/>
+                    <filter string="Processus" name="group_process" context="{'group_by': 'process_id'}"/>
+                    <filter string="Statut" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Échéance" name="group_deadline" context="{'group_by': 'date_deadline:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action Fenêtre Actions -->
+    <record id="action_quality_action" model="ir.actions.act_window">
+        <field name="name">Actions Qualité</field>
+        <field name="res_model">quality.action</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_quality_action_search"/>
+        <field name="context">{}</field>
+    </record>
+</odoo>
+

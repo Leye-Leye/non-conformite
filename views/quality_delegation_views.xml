@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Arborescence Délégations -->
+    <record id="view_quality_delegation_tree" model="ir.ui.view">
+        <field name="name">quality.delegation.list</field>
+        <field name="model">quality.delegation</field>
+        <field name="arch" type="xml">
+            <list string="Délégations de Rôle Qualité"
+                  decoration-success="state == 'active'"
+                  decoration-muted="state in ('expired', 'cancelled')">
+                <field name="name"/>
+                <field name="delegator_id" widget="many2one_avatar_user"/>
+                <field name="delegate_id" widget="many2one_avatar_user"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'" decoration-warning="state == 'draft'" decoration-muted="state in ('expired', 'cancelled')"/>
+                <field name="can_edit_delegation" column_invisible="1"/>
+                <field name="active" widget="boolean_toggle" readonly="not can_edit_delegation"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire Délégation -->
+    <record id="view_quality_delegation_form" model="ir.ui.view">
+        <field name="name">quality.delegation.form</field>
+        <field name="model">quality.delegation</field>
+        <field name="arch" type="xml">
+            <form string="Délégation de Rôle Qualité">
+                <header>
+                    <button name="action_transfer_todo" string="Transférer les Activités / ToDo Qualité" type="object" class="btn-primary" invisible="state != 'active' or not can_edit_delegation"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,expired"/>
+                </header>
+                <sheet>
+                    <field name="can_edit_delegation" invisible="1"/>
+                    <field name="can_change_delegator" invisible="1"/>
+                    <div class="alert alert-secondary" role="alert" invisible="can_edit_delegation">
+                        <strong>Lecture seule :</strong> Seul le titulaire de la délégation (ou le Responsable Qualité / Administrateur) peut modifier cette fiche.
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Périmètre de Délégation">
+                            <field name="delegator_id" widget="many2one_avatar_user" readonly="not can_change_delegator"/>
+                            <field name="delegate_id" widget="many2one_avatar_user" readonly="not can_edit_delegation"/>
+                            <field name="active" widget="boolean_toggle" readonly="not can_edit_delegation"/>
+                        </group>
+                        <group string="Période d'Absence / Remplacement">
+                            <field name="date_start" readonly="not can_edit_delegation"/>
+                            <field name="date_end" readonly="not can_edit_delegation"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Motif &amp; Justification" name="reason">
+                            <field name="reason" readonly="not can_edit_delegation" placeholder="Détaillez le motif de la délégation (congés annuels, mission externe, formation, etc.)..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter reload_on_follower="True"/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action Fenêtre Délégations -->
+    <record id="action_quality_delegation" model="ir.actions.act_window">
+        <field name="name">Délégations de Rôles</field>
+        <field name="res_model">quality.delegation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Enregistrez une délégation temporaire pour la continuité de validation qualité lors d'une absence.
+            </p>
+        </field>
+    </record>
+</odoo>
+

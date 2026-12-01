@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Cron Quotidien : Contrôle des SLA et Escalades Hiérarchiques NC -->
+    <record id="ir_cron_check_nc_sla" model="ir.cron">
+        <field name="name">NEUROTECH Qualité : Contrôle Quotidien des SLA et Escalades NC</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check_sla_and_escalate()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+
+    <!-- Cron Quotidien : Contrôle des Échéances et Escalades Actions -->
+    <record id="ir_cron_check_action_sla" model="ir.cron">
+        <field name="name">NEUROTECH Qualité : Contrôle Quotidien des Échéances Actions</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check_action_sla_and_escalate()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+
+    <!-- Cron Quotidien : Activation, Transfert ToDo et Expiration des Délégations -->
+    <record id="ir_cron_process_delegations" model="ir.cron">
+        <field name="name">NEUROTECH Qualité : Traitement Quotidien des Délégations</field>
+        <field name="model_id" ref="model_quality_delegation"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_process_delegations()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

@@ -1,0 +1,965 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===================================================================
+         GABARITS DE COURRIEL : NON-CONFORMITÉS (quality.nc)
+         =================================================================== -->
+
+    <!-- 1a. Soumission de la fiche NC -> Supérieur hiérarchique -->
+    <record id="email_template_nc_submitted_manager" model="mail.template">
+        <field name="name">NC : Soumission - Notification Supérieur hiérarchique (N+1)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Nouvelle non-conformité soumise</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or user.email_formatted) }}</field>
+        <field name="email_to">{{ object.user_id.get_manager_user().email if object.user_id.get_manager_user() else '' }}</field>
+        <field name="description">Notification envoyée au supérieur hiérarchique N+1 lors de la soumission d'une NC</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Nous vous informons que <b><t t-out="object.user_id.name"/></b>, membre de votre équipe, a déclaré la non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b>, relative au processus <b><t t-out="object.process_id.display_name"/></b>.</p>
+    <p>La fiche a été transmise au Responsable Qualité pour évaluation.<br/>
+    Vous serez notifié(e) de la suite donnée à cette fiche.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 1b. Soumission de la fiche NC -> Responsable Qualité (RQ) -->
+    <record id="email_template_nc_submitted" model="mail.template">
+        <field name="name">NC : Soumission - Notification Responsable Qualité (RQ)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Nouvelle non-conformité soumise</field>
+        <field name="email_from">{{ (object.user_id.email_formatted or user.email_formatted) }}</field>
+        <field name="email_to">{{ ','.join(object._users_to_emails(object._get_rq_users())) }}</field>
+        <field name="description">Notification envoyée au Responsable Qualité lors de la soumission d'une NC</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p><b><t t-out="object.user_id.name"/></b> vient de soumettre la fiche <b><t t-out="object.name"/> - <t t-out="object.title"/></b>. Merci de procéder à son évaluation (recevabilité, criticité).</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 2. Demande de complément par le RQ -> Déclarant -->
+    <record id="email_template_nc_additional_info" model="mail.template">
+        <field name="name">NC : Demande de complément d'information (Déclarant)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Complément d'information demandé</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.user_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Le Responsable Qualité a examiné votre fiche <b><t t-out="object.name"/> - <t t-out="object.title"/></b> et souhaite des précisions avant de statuer :</p>
+    <div style="background-color: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 12px; border-radius: 4px; margin: 12px 0; white-space: pre-line;">
+        <t t-out="object.additional_info_request"/>
+    </div>
+    <p>Merci de compléter la fiche et de la soumettre à nouveau dans les meilleurs délais.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Compléter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 3a. Acceptation de la NC par le RQ -> Déclarant -->
+    <record id="email_template_nc_accepted_declarant" model="mail.template">
+        <field name="name">NC : Acceptation par le RQ (Déclarant)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Votre non-conformité a été acceptée</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.user_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>La fiche <b><t t-out="object.name"/> - <t t-out="object.title"/></b> a été jugée recevable par le Responsable Qualité.</p>
+    <p>Niveau de criticité retenue : <b><t t-out="object._get_severity_label()"/></b>. Le pilote du processus <b><t t-out="object.process_id.display_name"/></b> a été notifié et lancera l'investigation. Vous serez informé(e) des étapes suivantes.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 3b. Acceptation de la NC par le RQ -> Pilote processus -->
+    <record id="email_template_nc_accepted" model="mail.template">
+        <field name="name">NC : Acceptation par le RQ (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Nouvelle NC à traiter sur votre processus</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>La non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b> a été acceptée par le Responsable Qualité sur le processus <b><t t-out="object.process_id.display_name"/></b>. Niveau de criticité retenue : <b><t t-out="object._get_severity_label()"/></b>.</p>
+    <p>Merci d'affecter l'investigation à un membre de votre équipe ou de la réaliser vous-même.<br/>
+    Le délai d'investigation (SLA) sera de <b><t t-out="object.sla_days"/> jours</b> à compter de l’affectation de l’investigation.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Accéder à l'investigation
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 3c. Acceptation de la NC critique par le RQ -> DOQC / DEX / PDG -->
+    <record id="email_template_nc_accepted_direction" model="mail.template">
+        <field name="name">NC : Alerte NC Critique acceptée (DOQC / DEX / PDG)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - ALERTE Non-conformité critique</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._get_direction_emails()) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Une non-conformité de niveau critique vient d'être acceptée par le Responsable Qualité :</p>
+    <table style="width: 100%; border-collapse: collapse; margin: 12px 0;">
+        <tr style="background: #f8f9fa;">
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold; width: 30%;">Référence :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object.name"/></td>
+        </tr>
+        <tr>
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Intitulé :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object.title"/></td>
+        </tr>
+        <tr style="background: #f8f9fa;">
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Processus :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object.process_id.display_name"/></td>
+        </tr>
+        <tr>
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Déclarant :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object.user_id.name"/></td>
+        </tr>
+        <tr style="background: #f8f9fa;">
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Pilote du processus :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object._get_effective_pilot_name()"/></td>
+        </tr>
+    </table>
+    <p>L'investigation est lancée avec un délai de <b><t t-out="object.sla_days"/> jours</b> dès affectation de l’investigation par le pilote processus. Vous serez tenus informés de son avancement.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #dc3545; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 4a. Refus de la NC par le RQ -> Déclarant -->
+    <record id="email_template_nc_rejected" model="mail.template">
+        <field name="name">NC : Refus par le Responsable Qualité (Déclarant)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - NC refusée par le Responsable Qualité</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.user_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>La fiche <b><t t-out="object.name"/> - <t t-out="object.title"/></b> n'a pas été retenue comme non-conformité par le Responsable Qualité, pour le motif suivant :</p>
+    <div style="background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 12px; border-radius: 4px; margin: 12px 0; white-space: pre-line;">
+        <t t-out="object.rejection_reason"/>
+    </div>
+    <p>La fiche est clôturée. Pour toute question, vous pouvez vous rapprocher du Responsable Qualité.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 4b. Refus de la NC par le RQ -> Pilote processus -->
+    <record id="email_template_nc_rejected_pilot" model="mail.template">
+        <field name="name">NC : Refus par le Responsable Qualité (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - NC refusée par le Responsable Qualité</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>La fiche de non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b> déclarée par <b><t t-out="object.user_id.name"/></b> et relative à votre processus a été refusée par le Responsable Qualité pour le motif suivant :</p>
+    <div style="background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; padding: 12px; border-radius: 4px; margin: 12px 0; white-space: pre-line;">
+        <t t-out="object.rejection_reason"/>
+    </div>
+    <p>La fiche est clôturée et aucune investigation n’est à engager de votre part. Le déclarant a été informé de cette décision.</p>
+    <p>Si vous estimez que les faits décrits relèvent malgré tout d’un dysfonctionnement sur votre processus, vous pouvez vous rapprocher du Responsable Qualité.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 5. Affectation d'investigation -> Responsable d'investigations -->
+    <record id="email_template_nc_investigation_assigned" model="mail.template">
+        <field name="name">NC : Affectation d'investigation (Investigateurs)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} Investigation affectée – échéance {{ object._format_date_fr(object.investigation_deadline) }}</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object.investigator_ids.mapped('email')) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Le pilote du processus <b><t t-out="object.process_id.display_name"/></b> vous a affecté l'investigation de la non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b>. Niveau de criticité retenu : <b><t t-out="object._get_severity_label()"/></b>.</p>
+    <p>Merci de renseigner dans la fiche l'investigation menée, la ou les causes identifiées (méthode d'analyse si utilisée) et de préciser si une action corrective est nécessaire au plus tard le <b><t t-out="object._format_date_fr(object.investigation_deadline)"/></b>.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Ouvrir la fiche d'investigation
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 6a. Rappel échéance investigation J-X -> Responsable d'investigations -->
+    <record id="email_template_nc_sla_warning_j3" model="mail.template">
+        <field name="name">NC : Rappel échéance investigation J-X (Investigateurs)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} Rappel : échéance d'investigation dans {{ object._get_sla_warning_days() }} jours</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object.investigator_ids.mapped('email')) or object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b> arrive à échéance le <b><t t-out="object._format_date_fr(object.investigation_deadline)"/></b>, soit dans <t t-out="object._get_sla_warning_days()"/> jours.</p>
+    <p>Merci de finaliser et de valider votre analyse dans la fiche dans les délais.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #fd7e14; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Finaliser l'investigation
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 6b. Rappel échéance investigation J-X -> Pilote processus -->
+    <record id="email_template_nc_sla_warning_j3_pilot" model="mail.template">
+        <field name="name">NC : Rappel échéance investigation J-X (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} Rappel : échéance d'investigation dans {{ object._get_sla_warning_days() }} jours</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Pour information, l'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b>, affectée à <b><t t-out="object._get_investigators_display()"/></b>, arrive à échéance le <b><t t-out="object._format_date_fr(object.investigation_deadline)"/></b>, soit dans <t t-out="object._get_sla_warning_days()"/> jours.</p>
+    <p>Nous vous invitons à vous assurer de son avancement.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #fd7e14; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 7a. Dépassement échéance investigation -> Responsable investigation -->
+    <record id="email_template_nc_sla_overdue" model="mail.template">
+        <field name="name">NC : Échéance investigation dépassée (Investigateurs)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} Échéance d'investigation dépassée</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object.investigator_ids.mapped('email')) or object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'échéance de l'investigation de la non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b> est désormais dépassée.</p>
+    <p>Merci de finaliser l'investigation dans les plus brefs délais ou de prendre contact avec le pilote du processus en cas de difficulté.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #dc3545; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Finaliser l'investigation
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 7b. Dépassement échéance investigation -> Pilote processus -->
+    <record id="email_template_nc_sla_overdue_pilot" model="mail.template">
+        <field name="name">NC : Retard investigation (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Retard d'investigation sur votre processus</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b>, affectée à <b><t t-out="object._get_investigators_display()"/></b>, a dépassé son échéance du <b><t t-out="object._format_date_fr(object.investigation_deadline)"/></b>.</p>
+    <p>Merci de faire le point avec le responsable d'investigation et de prendre les mesures nécessaires pour la finaliser.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #dc3545; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 7c. Dépassement échéance investigation -> Escalade N+1 & RQ -->
+    <record id="email_template_nc_sla_overdue_escalation" model="mail.template">
+        <field name="name">NC : Escalade retard investigation (N+1 / RQ)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Escalade : investigation en retard – {{ object._get_investigators_display() }}</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._users_to_emails(object._get_rq_users())) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b>, du processus <b><t t-out="object.process_id.display_name"/></b>, affectée à <b><t t-out="object._get_investigators_display()"/></b>, a dépassé son échéance du <b><t t-out="object._format_date_fr(object.investigation_deadline)"/></b>.</p>
+    <p>Nous vous en informons afin que vous puissiez, si nécessaire, apporter votre appui pour que l'investigation soit finalisée rapidement.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #dc3545; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 8a. Investigation finalisée + Cause identifiée -> RQ -->
+    <record id="email_template_nc_investigation_completed" model="mail.template">
+        <field name="name">NC : Investigation finalisée - Validation requise (RQ)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} Investigation finalisée – validation requise</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._users_to_emails(object._get_rq_users())) or object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b> est terminée et la cause a été identifiée (date de réalisation : <b><t t-out="object._format_date_fr(object.investigation_done_date)"/></b>). Une action corrective est-elle nécessaire : <b><t t-out="'Oui' if object.is_corrective_action_needed == 'yes' else 'Non'"/></b>.</p>
+    <p>Merci d'examiner les conclusions et de valider la clôture de l'investigation.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #28a745; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Valider la clôture d'investigation
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 8b. Investigation finalisée + Cause identifiée -> Pilote processus -->
+    <record id="email_template_nc_investigation_completed_pilot" model="mail.template">
+        <field name="name">NC : Investigation finalisée - Transmise au RQ (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} Investigation finalisée – Transmise au RQ</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b> a été finalisée et la cause identifiée. La fiche a été transmise au Responsable Qualité pour validation.</p>
+    <p>Si une action corrective est nécessaire, elle devra être ouverte dans le module Actions.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 9a. Investigation clôturée -> Déclarant -->
+    <record id="email_template_nc_investigation_closed" model="mail.template">
+        <field name="name">NC : Investigation clôturée par le RQ (Déclarant)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Investigation clôturée par le RQ</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.user_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b> que vous avez déclarée a été clôturée par le Responsable Qualité. Les actions éventuelles sont en cours de mise en œuvre.</p>
+    <p>Vous serez informé(e) de la clôture définitive de la fiche.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 9b. Investigation clôturée -> Pilote processus -->
+    <record id="email_template_nc_investigation_closed_pilot" model="mail.template">
+        <field name="name">NC : Investigation clôturée par le RQ (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Investigation clôturée par le RQ</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Le Responsable Qualité a validé la clôture de l'investigation de la NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b>. Le décompte du SLA d'investigation est arrêté.</p>
+    <p>Nous vous invitons à assurer le suivi des actions correctives éventuellement associées.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 9c. Investigation clôturée (si critique) -> DOQC / DEX / PDG -->
+    <record id="email_template_nc_investigation_closed_direction" model="mail.template">
+        <field name="name">NC : Investigation Critique clôturée (DOQC / DEX / PDG)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">NC CRITIQUE {{ object.name }} Investigation clôturée – {{ object.process_id.display_name }}</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._get_direction_emails()) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Nous vous informons que l’investigation de la non-conformité critique <b><t t-out="object.name"/> - <t t-out="object.title"/></b> a été clôturée par le Responsable Qualité.</p>
+    <p><b>Synthèse :</b></p>
+    <table style="width: 100%; border-collapse: collapse; margin: 12px 0;">
+        <tr style="background: #f8f9fa;">
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold; width: 35%;">Processus concerné :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object.process_id.display_name"/></td>
+        </tr>
+        <tr>
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Déclarant :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object.user_id.name"/></td>
+        </tr>
+        <tr style="background: #f8f9fa;">
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Pilote du processus :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object._get_effective_pilot_name()"/></td>
+        </tr>
+        <tr>
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Date de la non-conformité :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object._format_date_fr(object.date_nc)"/></td>
+        </tr>
+        <tr style="background: #f8f9fa;">
+            <td style="padding: 8px; border: 1px solid #dee2e6; font-weight: bold;">Date de clôture de l’investigation :</td>
+            <td style="padding: 8px; border: 1px solid #dee2e6;"><t t-out="object._format_date_fr(object.sla_end_date or object.investigation_done_date)"/></td>
+        </tr>
+    </table>
+    <p>Si des actions correctives ont été ouvertes, leur suivi est assuré par le pilote du processus et le Responsable Qualité. Vous serez informés de la clôture définitive de la non-conformité.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 10a. Clôture définitive de la NC -> Déclarant -->
+    <record id="email_template_nc_closed" model="mail.template">
+        <field name="name">NC : Clôture définitive (Déclarant)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Non-conformité clôturée</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.user_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>La NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b> est désormais clôturée : l'ensemble des actions associées a été réalisé.</p>
+    <p>Merci pour votre contribution.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #28a745; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 10b. Clôture définitive de la NC -> Pilote processus -->
+    <record id="email_template_nc_closed_pilot" model="mail.template">
+        <field name="name">NC : Clôture définitive (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Non-conformité clôturée</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>La NC <b><t t-out="object.name"/> - <t t-out="object.title"/></b> est désormais clôturée : l'ensemble des actions associées a été réalisé. La fiche reste consultable et peut être rouverte avec motif en cas de besoin.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #28a745; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- ===================================================================
+         GABARITS DE COURRIEL : ACTIONS (quality.action)
+         =================================================================== -->
+
+    <!-- 11a. Proposition d'action -> Responsable d'action désigné -->
+    <record id="email_template_action_proposed" model="mail.template">
+        <field name="name">Action : Action proposée (Responsable d'action désigné)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Action proposée – votre réponse est attendue</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.responsible_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p><b><t t-out="object.initiator_id.name"/></b> vous a désigné(e) responsable de l'action <b><t t-out="object.name"/></b>.</p>
+    <ul>
+        <li><b>Typologie :</b> <t t-out="object._get_action_type_label()"/></li>
+        <li><b>Origine :</b> <t t-out="object._get_origin_summary()"/></li>
+    </ul>
+    <p>Merci de l'approuver ou de la refuser en précisant le motif (contenu et échéance).</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Examiner l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 11b. Proposition d'action -> Pilote du processus -->
+    <record id="email_template_action_proposed_pilot" model="mail.template">
+        <field name="name">Action : Action proposée (Pilote du processus)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Nouvelle action proposée sur votre processus</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.process_id.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'action <b><t t-out="object.name"/></b> liée à votre processus a été proposée par <b><t t-out="object.initiator_id.name"/></b> et affectée à <b><t t-out="object.responsible_id.name"/></b>.</p>
+    <p>Cette notification vous est adressée pour information.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 11c. Proposition d'action -> Responsable Qualité (RQ) -->
+    <record id="email_template_action_proposed_rq" model="mail.template">
+        <field name="name">Action : Action proposée - Avis sollicité (RQ)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} Nouvelle action proposée – votre avis est sollicité</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._users_to_emails(object._get_rq_users())) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'action <b><t t-out="object.name"/></b> a été ouverte :</p>
+    <ul>
+        <li><b>Origine :</b> <t t-out="object._get_origin_summary()"/></li>
+        <li><b>Typologie :</b> <t t-out="object._get_action_type_label()"/></li>
+        <li><b>Initiateur de l'action :</b> <t t-out="object.initiator_id.name"/></li>
+    </ul>
+    <p>En votre qualité d’expert qualité, nous sollicitons votre avis sur cette proposition, notamment sur :</p>
+    <ul>
+        <li>la pertinence de l’action au regard du problème ou de la cause identifiée ;</li>
+        <li>son caractère réalisable et mesurable ;</li>
+        <li>le réalisme de l’échéance proposée.</li>
+    </ul>
+    <p>Votre avis est consultatif. La décision d’approuver ou de contester l’action et son échéance revient au responsable d’action. Si vous estimez que l’action n’est pas adaptée, vous pouvez la renvoyer à l’initiateur avec un motif afin qu’elle soit reformulée.</p>
+    <p>Merci de nous faire part de votre avis dans les plus brefs délais afin de ne pas retarder la mise en œuvre.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 12. Approbation de l'action -> Initiateur / RQ / Pilote processus -->
+    <record id="email_template_action_approved" model="mail.template">
+        <field name="name">Action : Approbation confirmée (Initiateur / RQ / Pilote)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Action approuvée</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.initiator_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L’action <b><t t-out="object.name"/></b> a été approuvée par le Responsable désigné. L'action passe au statut « En attente d'implémentation ».</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #28a745; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 13a. Contestation de l'action -> Initiateur action -->
+    <record id="email_template_action_contested" model="mail.template">
+        <field name="name">Action : Contestation / Rectification requise (Initiateur)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Action contestée – rectification à effectuer</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.initiator_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L’action <b><t t-out="object.name"/></b> a été contestée.</p>
+    <div style="background-color: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 12px; border-radius: 4px; margin: 12px 0; white-space: pre-line;">
+        <b>Motif de la contestation :</b><br/>
+        <t t-out="object.refusal_reason"/>
+    </div>
+    <p>L’action vous est retournée pour rectification. Merci de :</p>
+    <ul>
+        <li>Prendre connaissance du motif de la contestation ;</li>
+        <li>Échanger si besoin avec le contestateur de l’action afin de vous accorder sur le contenu et l’échéance ;</li>
+        <li>Modifier l’action dans le module, puis la soumettre à nouveau pour approbation.</li>
+    </ul>
+    <p>Tant que l’action n’est pas corrigée et resoumise, elle reste au statut « Retournée à l’initiateur » et ne peut pas être mise en œuvre. Votre retour est donc requis dans les plus brefs délais.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #ffc107; color: #212529; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Rectifier l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 13b. Contestation de l'action -> Pilote de processus / RQ -->
+    <record id="email_template_action_contested_pilot_rq" model="mail.template">
+        <field name="name">Action : Contestation - Information (Pilote / RQ)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Action contestée</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._deduplicate_emails([object.process_id.pilot_id.email] + object._users_to_emails(object._get_rq_users()))) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Pour votre information, l’action <b><t t-out="object.name"/></b> a été contestée.</p>
+    <p>L’action a été retournée à l’initiateur pour rectification. Vous serez notifié(e) dès qu’elle sera soumise à nouveau.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #d97706; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 14a. Rappel avant échéance action J-X -> Responsable de l'action -->
+    <record id="email_template_action_sla_warning_j3" model="mail.template">
+        <field name="name">Action : Rappel échéance J-X (Responsable action)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Rappel : échéance dans {{ object._get_sla_warning_days() }} jours</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.responsible_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'action <b><t t-out="object.name"/></b> arrive à échéance le <b><t t-out="object._format_date_fr(object.date_deadline)"/></b>, soit dans <t t-out="object._get_sla_warning_days()"/> jours.</p>
+    <p>Merci de la finaliser et de la déclarer complétée dans le module, avec les preuves de réalisation.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #fd7e14; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Compléter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 14b. Rappel avant échéance action J-X -> Pilote processus -->
+    <record id="email_template_action_sla_warning_j3_pilot" model="mail.template">
+        <field name="name">Action : Rappel échéance J-X (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Information : action à échéance dans {{ object._get_sla_warning_days() }} jours</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.process_id.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Pour information, l'action <b><t t-out="object.name"/></b> portée par <b><t t-out="object.responsible_id.name"/></b>, arrive à échéance le <b><t t-out="object._format_date_fr(object.date_deadline)"/></b>, soit dans <t t-out="object._get_sla_warning_days()"/> jours.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #fd7e14; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 15a. Dépassement d'échéance action -> Responsable de l'action -->
+    <record id="email_template_action_sla_overdue" model="mail.template">
+        <field name="name">Action : Échéance dépassée (Responsable action)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Échéance dépassée</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.responsible_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'échéance de l'action <b><t t-out="object.name"/></b> était fixée au <b><t t-out="object._format_date_fr(object.date_deadline)"/></b> et est dépassée.</p>
+    <p>Merci de la finaliser sans délai et de la déclarer complétée, ou de prendre contact avec votre pilote de processus en cas de difficulté.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #dc3545; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Compléter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 15b. Dépassement d'échéance action -> Pilote processus / RQ -->
+    <record id="email_template_action_sla_overdue_pilot_rq" model="mail.template">
+        <field name="name">Action : Action en retard (Pilote / RQ)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Action en retard</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._deduplicate_emails([object.process_id.pilot_id.email] + object._users_to_emails(object._get_rq_users()))) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'action <b><t t-out="object.name"/></b>, portée par <b><t t-out="object.responsible_id.name"/></b>, a dépassé son échéance du <b><t t-out="object._format_date_fr(object.date_deadline)"/></b>.</p>
+    <p>Nous vous invitons à faire le point avec le responsable de l'action afin de fixer les mesures de rattrapage.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #dc3545; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 15c. Dépassement d'échéance action -> Supérieur hiérarchique N+1 -->
+    <record id="email_template_action_sla_overdue_manager" model="mail.template">
+        <field name="name">Action : Escalade retard (Supérieur hiérarchique N+1)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Escalade : action en retard – {{ object.responsible_id.name }}</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.responsible_id.get_manager_user().email if object.responsible_id.get_manager_user() else '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L'action <b><t t-out="object.name"/></b>, confiée à <b><t t-out="object.responsible_id.name"/></b>, a dépassé son échéance du <b><t t-out="object._format_date_fr(object.date_deadline)"/></b>.</p>
+    <p>Nous vous en informons afin que vous puissiez, si nécessaire, apporter votre appui pour sa finalisation.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #dc3545; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 16. Action complétée -> RQ -->
+    <record id="email_template_action_completed" model="mail.template">
+        <field name="name">Action : Complétée - Confirmation requise (RQ)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Action complétée – confirmation requise</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join(object._users_to_emails(object._get_rq_users())) or object.process_id.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>L’action <b><t t-out="object.name"/></b> a été déclarée complétée par le Responsable d’action.</p>
+    <p>Merci de vérifier la réalisation et la conformité des preuves (si applicable) et de confirmer la clôture de l'action (Oui/Non). En cas de réponse négative, un motif est à renseigner.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #28a745; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Valider la clôture de l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 17a. Action confirmée -> Responsable de l'action -->
+    <record id="email_template_action_closed" model="mail.template">
+        <field name="name">Action : Confirmation de clôture par le RQ (Responsable action)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} – Confirmation de clôture de l’action par le RQ</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.responsible_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Le Responsable Qualité a confirmé la réalisation de l'action <b><t t-out="object.name"/></b>. L'action est clôturée.</p>
+    <p>Merci pour votre implication.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #28a745; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
+    <!-- 17b. Action confirmée -> Pilote de processus -->
+    <record id="email_template_action_closed_pilot" model="mail.template">
+        <field name="name">Action : Confirmation de clôture par le RQ (Pilote processus)</field>
+        <field name="model_id" ref="model_quality_action"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} – Confirmation de clôture de l’action par le RQ</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.process_id.pilot_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Le Responsable Qualité a confirmé la réalisation de l'action <b><t t-out="object.name"/></b>. L'action est clôturée.</p>
+    <p style="margin: 16px 0;">
+        Accéder à l’action :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #28a745; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter l'action
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Actions – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+</odoo>

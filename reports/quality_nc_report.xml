@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_quality_nc" model="ir.actions.report">
+        <field name="name">Fiche de Non-Conformité (PDF)</field>
+        <field name="model">quality.nc</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">neurotech_quality.report_quality_nc_template</field>
+        <field name="report_file">neurotech_quality.report_quality_nc_template</field>
+        <field name="print_report_name">'Fiche_NC_' + (object.name or '').replace('/', '_')</field>
+        <field name="binding_model_id" ref="model_quality_nc"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_quality_nc_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 12px;">
+                        <!-- En-tête -->
+                        <div class="row mb-3" style="border-bottom: 2px solid #0056b3; padding-bottom: 8px;">
+                            <div class="col-8">
+                                <h2 style="color: #0056b3; margin: 0;">FICHE DE NON-CONFORMITÉ</h2>
+                                <h4 style="margin: 5px 0 0 0; color: #555;">NEUROTECH - DOQC</h4>
+                            </div>
+                            <div class="col-4 text-end">
+                                <h3 style="margin: 0; color: #333;"><t t-out="doc.name"/></h3>
+                                <span class="badge bg-primary" style="font-size: 13px;"><t t-out="dict(doc._fields['state'].selection).get(doc.state)"/></span>
+                            </div>
+                        </div>
+
+                        <!-- 1. Identification & Déclaration -->
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                1. IDENTIFICATION ET DÉCLARATION
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tr>
+                                        <td style="width: 20%; font-weight: bold;">Titre de l'anomalie :</td>
+                                        <td style="width: 80%;" colspan="3"><t t-out="doc.title"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="width: 20%; font-weight: bold;">Processus IQM :</td>
+                                        <td style="width: 30%;"><t t-out="doc.process_id.name"/></td>
+                                        <td style="width: 20%; font-weight: bold;">Pilote de processus :</td>
+                                        <td style="width: 30%;"><t t-out="doc.pilot_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight: bold;">Déclarant :</td>
+                                        <td><t t-out="doc.user_id.name"/></td>
+                                        <td style="font-weight: bold;">Personne ayant détecté la NC :</td>
+                                        <td><t t-out="doc.x_detected_by_employee_id.name or doc.user_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight: bold;">Service ou Direction :</td>
+                                        <td colspan="3"><t t-out="doc.department_id.name or 'Non précisé'"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight: bold;">Date constat :</td>
+                                        <td><t t-out="doc.date_nc"/></td>
+                                        <td style="font-weight: bold;">Criticité qualifiée :</td>
+                                        <td>
+                                            <strong t-attf-style="color: {{ 'red' if doc.severity == 'critical' else ('orange' if doc.severity == 'major' else 'green') }};">
+                                                <t t-out="dict(doc._fields['severity'].selection).get(doc.severity) or 'En attente RQ'"/>
+                                            </strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 2. Description du Constat -->
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                2. DESCRIPTION DU PROBLÈME (FAITS OBJECTIFS)
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <t t-out="doc.description"/>
+                            </div>
+                        </div>
+
+                        <!-- 3. Investigation & Analyse Causale -->
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                3. INVESTIGATION ET ANALYSE DES CAUSES RACINES
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <table class="table table-sm table-borderless mb-2">
+                                    <tr>
+                                        <td style="width: 25%; font-weight: bold;">Équipe investigation :</td>
+                                        <td style="width: 75%;"><t t-out="', '.join(doc.investigator_ids.mapped('name')) or 'Pilote'"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight: bold;">Délai SLA alloué :</td>
+                                        <td><t t-out="doc.sla_days"/> jours (Échéance cible : <t t-out="doc.investigation_deadline"/>)</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight: bold;">Méthode d'analyse :</td>
+                                        <td><t t-out="dict(doc._fields['cause_analysis_method'].selection).get(doc.cause_analysis_method) or 'Non précisée'"/></td>
+                                    </tr>
+                                    <tr t-if="doc.cause_analysis_details">
+                                        <td style="font-weight: bold;">Déroulé méthode :</td>
+                                        <td><t t-out="doc.cause_analysis_details"/></td>
+                                    </tr>
+                                </table>
+                                <div class="mb-2">
+                                    <strong>Rapport d'investigation :</strong>
+                                    <table class="table table-sm table-bordered mt-1" t-if="doc.investigation_line_ids">
+                                        <thead>
+                                            <tr style="background-color: #f8f9fa;">
+                                                <th style="width: 55%;">Description</th>
+                                                <th style="width: 23%;">Nom et Prénom</th>
+                                                <th style="width: 22%;">Pièce jointe</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="doc.investigation_line_ids" t-as="inv_line">
+                                                <td style="white-space: pre-wrap;"><t t-out="inv_line.description or '-'"/></td>
+                                                <td><t t-out="inv_line.user_id.name or '-'"/></td>
+                                                <td><t t-out="inv_line.attachment_filename or ('Pièce jointe' if inv_line.attachment_file else '-')"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <t t-elif="doc.investigation_text" t-out="doc.investigation_text"/>
+                                    <span t-else="">En attente...</span>
+                                </div>
+                                <div class="mb-2" t-if="not doc.investigation_line_ids and doc.investigation_attachment_ids">
+                                    <strong>Fichier(s) du rapport d'investigation :</strong>
+                                    <t t-out="', '.join(doc.investigation_attachment_ids.mapped('name'))"/>
+                                </div>
+                                <div style="background-color: #f8f9fa; padding: 8px; border-left: 3px solid #0056b3;">
+                                    <t t-if="doc.cause_category_id">
+                                        <b>Catégorie de cause :</b> <t t-out="doc.cause_category_id.name"/><br/>
+                                    </t>
+                                    <b>Causes racines identifiées :</b> <t t-out="doc.root_causes or 'Non identifiées'"/><br/>
+                                    <b>Besoin d'Action Corrective (AC) :</b> <t t-out="dict(doc._fields['is_corrective_action_needed'].selection).get(doc.is_corrective_action_needed) or 'Non qualifié'"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Actions Liées -->
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;" t-if="doc._get_all_linked_actions()">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                4. ACTIONS CURATIVES ET CORRECTIVES ASSOCIÉES
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr style="background-color: #f8f9fa;">
+                                            <th>Réf</th>
+                                            <th>Type</th>
+                                            <th>Action proposée</th>
+                                            <th>Responsable</th>
+                                            <th>Échéance</th>
+                                            <th>Statut</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="doc._get_all_linked_actions()" t-as="act">
+                                            <td><t t-out="act.name"/></td>
+                                            <td><t t-out="dict(act._fields['action_type'].selection).get(act.action_type)"/></td>
+                                            <td><t t-out="act.title"/></td>
+                                            <td><t t-out="act.responsible_id.name"/></td>
+                                            <td><t t-out="act.date_deadline"/></td>
+                                            <td><t t-out="dict(act._fields['state'].selection).get(act.state)"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- 5. Historique des Cycles de Réouverture -->
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;" t-if="doc.cycle_ids">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                5. HISTORIQUE DES RÉOUVERTURES (MULTI-CYCLES)
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <table class="table table-sm table-bordered">
+                                    <thead>
+                                        <tr style="background-color: #f8f9fa;">
+                                            <th>Cycle</th>
+                                            <th>Date réouverture</th>
+                                            <th>Par</th>
+                                            <th>Étape reprise</th>
+                                            <th>Motif</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="doc.cycle_ids" t-as="cyc">
+                                            <td>#<t t-out="cyc.cycle_number"/></td>
+                                            <td><t t-out="cyc.reopened_date"/></td>
+                                            <td><t t-out="cyc.reopened_by_id.name"/></td>
+                                            <td><t t-out="cyc.target_state"/></td>
+                                            <td><t t-out="cyc.reason"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Signatures & Clôture -->
+                        <div class="row mt-4">
+                            <div class="col-4 text-center">
+                                <p style="border-top: 1px solid #333; padding-top: 5px;">
+                                    <b>Le Déclarant</b><br/>
+                                    <t t-out="doc.user_id.name"/>
+                                </p>
+                            </div>
+                            <div class="col-4 text-center">
+                                <p style="border-top: 1px solid #333; padding-top: 5px;">
+                                    <b>Le Pilote de Processus</b><br/>
+                                    <t t-out="doc.pilot_id.name"/>
+                                </p>
+                            </div>
+                            <div class="col-4 text-center">
+                                <p style="border-top: 1px solid #333; padding-top: 5px;">
+                                    <b>Le Responsable Qualité (DOQC)</b><br/>
+                                    Visa &amp; Date de clôture : <t t-out="doc.closing_date or 'En cours'"/>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Rapport Liste Multi-Enregistrements Filtrée : Non-Conformités -->
+    <record id="action_report_quality_nc_list" model="ir.actions.report">
+        <field name="name">Liste Synthétique des Non-Conformités (PDF)</field>
+        <field name="model">quality.nc</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">neurotech_quality.report_quality_nc_list_template</field>
+        <field name="report_file">neurotech_quality.report_quality_nc_list_template</field>
+        <field name="print_report_name">'Liste_NC_DOQC_' + context_timestamp(datetime.datetime.now()).strftime('%Y%m%d')</field>
+        <field name="binding_model_id" ref="model_quality_nc"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_quality_nc_list_template">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                    <div class="row mb-3" style="border-bottom: 2px solid #0056b3; padding-bottom: 6px;">
+                        <div class="col-8">
+                            <h3 style="color: #0056b3; margin: 0;">REGISTRE DES NON-CONFORMITÉS - DOQC</h3>
+                            <div class="text-muted">Extraction synthétique de <t t-out="len(docs)"/> fiche(s)</div>
+                        </div>
+                        <div class="col-4 text-end">
+                            <b>Date :</b> <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr style="background-color: #f1f3f5;">
+                                <th>Référence</th>
+                                <th>Intitulé</th>
+                                <th>Processus</th>
+                                <th>Déclarant</th>
+                                <th>Date NC</th>
+                                <th>Criticité</th>
+                                <th>Échéance SLA</th>
+                                <th>SLA</th>
+                                <th>Actions</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="d">
+                                <td><b><t t-out="d.name"/></b></td>
+                                <td><t t-out="d.title"/></td>
+                                <td><t t-out="d.process_id.code"/> - <t t-out="d.process_id.name"/></td>
+                                <td><t t-out="d.user_id.name"/></td>
+                                <td><t t-out="d.date_nc"/></td>
+                                <td><t t-out="dict(d._fields['severity'].selection).get(d.severity) or '-'"/></td>
+                                <td><t t-out="d.investigation_deadline or '-'"/></td>
+                                <td><t t-out="dict(d._fields['sla_state'].selection).get(d.sla_state)"/></td>
+                                <td class="text-center"><t t-out="d.action_count"/></td>
+                                <td><t t-out="dict(d._fields['state'].selection).get(d.state)"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

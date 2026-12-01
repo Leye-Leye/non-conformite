@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_quality_action" model="ir.actions.report">
+        <field name="name">Fiche Action Qualité (PDF)</field>
+        <field name="model">quality.action</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">neurotech_quality.report_quality_action_template</field>
+        <field name="report_file">neurotech_quality.report_quality_action_template</field>
+        <field name="print_report_name">'Fiche_Action_' + (object.name or '').replace('/', '_')</field>
+        <field name="binding_model_id" ref="model_quality_action"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_quality_action_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 12px;">
+                        <div class="row mb-3" style="border-bottom: 2px solid #28a745; padding-bottom: 8px;">
+                            <div class="col-8">
+                                <h2 style="color: #28a745; margin: 0;">FICHE D'ACTION QUALITÉ</h2>
+                                <h4 style="margin: 5px 0 0 0; color: #555;">NEUROTECH - DOQC</h4>
+                            </div>
+                            <div class="col-4 text-end">
+                                <h3 style="margin: 0; color: #333;"><t t-out="doc.name"/></h3>
+                                <span class="badge bg-success" style="font-size: 13px;"><t t-out="dict(doc._fields['state'].selection).get(doc.state)"/></span>
+                            </div>
+                        </div>
+
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                1. CADRE ET ORIGINE DE L'ACTION
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <table class="table table-sm table-borderless mb-0">
+                                    <tr>
+                                        <td style="width: 25%; font-weight: bold;">Typologie :</td>
+                                        <td style="width: 25%;"><t t-out="dict(doc._fields['action_type'].selection).get(doc.action_type)"/></td>
+                                        <td style="width: 25%; font-weight: bold;">Origine / Source :</td>
+                                        <td style="width: 25%;"><t t-out="dict(doc._fields['origin_type'].selection).get(doc.origin_type)"/></td>
+                                    </tr>
+                                    <tr t-if="doc.additional_origin_ids">
+                                        <td style="font-weight: bold;">Origines multiples :</td>
+                                        <td colspan="3"><t t-out="', '.join(doc.additional_origin_ids.mapped('name'))"/></td>
+                                    </tr>
+                                    <tr t-if="doc._get_all_linked_ncs()">
+                                        <td style="font-weight: bold;">Non-Conformité(s) liée(s) :</td>
+                                        <td colspan="3"><t t-out="', '.join([n.name + ' (' + n.title + ')' for n in doc._get_all_linked_ncs()])"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight: bold;">Processus impacté :</td>
+                                        <td><t t-out="doc.process_id.name"/></td>
+                                        <td style="font-weight: bold;">Responsable action :</td>
+                                        <td><t t-out="doc.responsible_id.name"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-weight: bold;">Date d'échéance :</td>
+                                        <td><t t-out="doc.date_deadline"/></td>
+                                        <td style="font-weight: bold;">Statut SLA :</td>
+                                        <td><t t-out="dict(doc._fields['sla_state'].selection).get(doc.sla_state)"/></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                2. CONTEXTE ET ACTION PLANIFIÉE
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <p><b>Description du problème / contexte :</b><br/><t t-out="doc.origin_description"/></p>
+                                <p><b>Action proposée :</b><br/><t t-out="doc.action_proposed"/></p>
+                            </div>
+                        </div>
+
+                        <div class="card mb-3" style="border: 1px solid #dee2e6;">
+                            <div class="card-header bg-light fw-bold" style="background-color: #f1f3f5; padding: 6px 12px;">
+                                3. PREUVES DE RÉALISATION ET CLÔTURE
+                            </div>
+                            <div class="card-body" style="padding: 10px;">
+                                <p><b>Compte-rendu de réalisation :</b><br/><t t-out="doc.proof_description or 'En attente de réalisation...'"/></p>
+                                <p><b>Date d'achèvement :</b> <t t-out="doc.date_completion or '-'"/> | <b>Date clôture RQ :</b> <t t-out="doc.date_closed or '-'"/></p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Rapport Liste Multi-Enregistrements Filtrée : Actions Qualité -->
+    <record id="action_report_quality_action_list" model="ir.actions.report">
+        <field name="name">Liste Synthétique des Actions Qualité (PDF)</field>
+        <field name="model">quality.action</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">neurotech_quality.report_quality_action_list_template</field>
+        <field name="report_file">neurotech_quality.report_quality_action_list_template</field>
+        <field name="print_report_name">'Liste_Actions_DOQC_' + context_timestamp(datetime.datetime.now()).strftime('%Y%m%d')</field>
+        <field name="binding_model_id" ref="model_quality_action"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_quality_action_list_template">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                    <div class="row mb-3" style="border-bottom: 2px solid #28a745; padding-bottom: 6px;">
+                        <div class="col-8">
+                            <h3 style="color: #28a745; margin: 0;">PLAN D'ACTIONS QUALITÉ - DOQC</h3>
+                            <div class="text-muted">Extraction synthétique de <t t-out="len(docs)"/> action(s)</div>
+                        </div>
+                        <div class="col-4 text-end">
+                            <b>Date :</b> <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm table-bordered">
+                        <thead>
+                            <tr style="background-color: #f1f3f5;">
+                                <th>ID Action</th>
+                                <th>Intitulé</th>
+                                <th>Typologie</th>
+                                <th>Origine(s)</th>
+                                <th>Processus</th>
+                                <th>Responsable</th>
+                                <th>Échéance</th>
+                                <th>SLA</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="a">
+                                <td><b><t t-out="a.name"/></b></td>
+                                <td><t t-out="a.title"/></td>
+                                <td><t t-out="dict(a._fields['action_type'].selection).get(a.action_type)"/></td>
+                                <td><t t-out="', '.join(a.additional_origin_ids.mapped('name')) or dict(a._fields['origin_type'].selection).get(a.origin_type)"/></td>
+                                <td><t t-out="a.process_id.code"/> - <t t-out="a.process_id.name"/></td>
+                                <td><t t-out="a.responsible_id.name"/></td>
+                                <td><t t-out="a.date_deadline"/></td>
+                                <td><t t-out="dict(a._fields['sla_state'].selection).get(a.sla_state)"/></td>
+                                <td><t t-out="dict(a._fields['state'].selection).get(a.state)"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
+

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Séquence des Non-Conformités : NC-AAAA-NNNN -->
+    <record id="seq_quality_nc" model="ir.sequence">
+        <field name="name">Séquence Non-Conformité NEUROTECH</field>
+        <field name="code">quality.nc.sequence</field>
+        <field name="prefix">NC-%(range_year)s-</field>
+        <field name="padding">4</field>
+        <field name="use_date_range">True</field>
+        <field name="number_next">1</field>
+        <field name="number_increment">1</field>
+    </record>
+
+    <!-- Séquence des Actions Qualité : ACT-AAAA-NNNN -->
+    <record id="seq_quality_action" model="ir.sequence">
+        <field name="name">Séquence Action Qualité NEUROTECH</field>
+        <field name="code">quality.action.sequence</field>
+        <field name="prefix">ACT-%(range_year)s-</field>
+        <field name="padding">4</field>
+        <field name="use_date_range">True</field>
+        <field name="number_next">1</field>
+        <field name="number_increment">1</field>
+    </record>
+</odoo>
+

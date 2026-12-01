@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_inherit_quality" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.quality</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="70"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Qualité (DOQC)" string="Qualité (DOQC)" name="neurotech_quality" groups="neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin">
+                    <block title="1. Délais Réglementaires SLA (Investigation &amp; Relances)" name="quality_sla_block">
+                        <setting id="sla_critical_setting" string="SLA Criticité Critique" help="Délai maximum d'investigation en jours pour les anomalies critiques (Cahier des charges : 5 jours).">
+                            <field name="quality_sla_critical_days"/> jours
+                        </setting>
+                        <setting id="sla_major_setting" string="SLA Criticité Majeure" help="Délai maximum d'investigation en jours pour les anomalies majeures (Cahier des charges : 15 jours).">
+                            <field name="quality_sla_major_days"/> jours
+                        </setting>
+                        <setting id="sla_minor_setting" string="SLA Criticité Mineure" help="Délai maximum d'investigation en jours pour les anomalies mineures (Cahier des charges : 30 jours).">
+                            <field name="quality_sla_minor_days"/> jours
+                        </setting>
+                        <setting id="sla_warning_setting" string="Alerte Préventive J-X" help="Délai en jours avant échéance pour l'envoi automatique du rappel par email (Cahier des charges : J-3).">
+                            <field name="quality_sla_warning_days"/> jours avant échéance
+                        </setting>
+                    </block>
+
+                    <block title="2. Alertes Hiérarchiques &amp; Direction Générale" name="quality_direction_block">
+                        <setting id="direction_emails_setting" string="Emails Direction (DOQC, DEX, PDG)" help="Adresses emails automatiquement notifiées lors de l'acceptation d'une NC de criticité Critique.">
+                            <field name="quality_direction_emails" placeholder="doqc@neurotech.sn, dex@neurotech.sn, pdg@neurotech.sn"/>
+                        </setting>
+                    </block>
+
+                    <block title="3. Référentiels &amp; Droits d'Accès (Administrateur Système)" name="quality_admin_referentials_block">
+                        <setting id="admin_processes_setting" string="Référentiel des Processus IQM" help="Ajouter, modifier ou archiver les processus (M1..S4) et désigner leurs pilotes / suppléants.">
+                            <div class="mt8">
+                                <button name="%(neurotech_quality.action_quality_process)d"
+                                        icon="fa-sitemap"
+                                        type="action"
+                                        string="Paramétrer les Processus IQM"
+                                        class="btn-link"/>
+                            </div>
+                        </setting>
+                        <setting id="admin_mail_templates_setting" string="Modèles de Courrier (Notifications Email)" help="Personnaliser l'objet, les destinataires et le contenu HTML des 35 modèles de courrier automatiques.">
+                            <div class="mt8">
+                                <button name="%(neurotech_quality.action_quality_admin_mail_templates)d"
+                                        icon="fa-envelope"
+                                        type="action"
+                                        string="Gérer les Modèles de Courrier"
+                                        class="btn-link"/>
+                            </div>
+                        </setting>
+                        <setting id="admin_users_roles_setting" string="Collaborateurs, Droits d'Accès &amp; Organigramme (N+1)" help="Créer des comptes collaborateurs, attribuer les 6 rôles DOQC et définir le supérieur hiérarchique N+1 pour les escalades SLA.">
+                            <div class="mt8">
+                                <button name="%(neurotech_quality.action_quality_admin_users)d"
+                                        icon="fa-users"
+                                        type="action"
+                                        string="Gérer les Collaborateurs &amp; Droits d'Accès"
+                                        class="btn-link"/>
+                            </div>
+                        </setting>
+                        <setting id="admin_roles_matrix_setting" string="Matrice des 6 Rôles Officiels (DOQC)" help="Consulter et modifier la liste des acteurs rattachés à chaque profil du Cahier des Charges.">
+                            <div class="mt8">
+                                <button name="%(neurotech_quality.action_quality_roles)d"
+                                        icon="fa-shield"
+                                        type="action"
+                                        string="Voir les Acteurs par Rôle"
+                                        class="btn-link"/>
+                            </div>
+                        </setting>
+                        <setting id="admin_sequences_setting" string="Séquences de Numérotation (NC &amp; Actions)" help="Paramétrer le format de codification automatique NC-AAAA-NNNN et ACT-AAAA-NNNN.">
+                            <div class="mt8">
+                                <button name="%(neurotech_quality.action_quality_admin_sequences)d"
+                                        icon="fa-list-ol"
+                                        type="action"
+                                        string="Configurer la Numérotation"
+                                        class="btn-link"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Action Configuration Qualité -->
+    <record id="action_quality_config_settings" model="ir.actions.act_window">
+        <field name="name">Paramètres &amp; Délais SLA</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'neurotech_quality', 'bin_size': False}</field>
+    </record>
+</odoo>

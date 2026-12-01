@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- =========================================================================
+         1. GESTION DES COLLABORATEURS, DROITS D'ACCÈS (6 RÔLES) & ORGANIGRAMME N+1
+         ========================================================================= -->
+
+    <record id="view_quality_admin_users_list" model="ir.ui.view">
+        <field name="name">quality.admin.res.users.list</field>
+        <field name="model">res.users</field>
+        <field name="priority" eval="99"/>
+        <field name="arch" type="xml">
+            <list string="Collaborateurs, Droits d'Accès &amp; Organigramme (N+1)">
+                <field name="name" string="Collaborateur" decoration-bf="1"/>
+                <field name="login" string="Identifiant (Login)"/>
+                <field name="email" string="Email" optional="show"/>
+                <field name="job_title" string="Poste / Fonction" optional="show"/>
+                <field name="department_id" string="Direction / Service" optional="show"/>
+                <field name="employee_parent_id" string="Supérieur (N+1)" widget="many2one_avatar_employee" optional="show"/>
+                <field name="groups_id" string="Groupes d'Accès" widget="many2many_tags"
+                       domain="[('category_id', '=', %(neurotech_quality.module_category_quality_management)d)]"/>
+                <field name="active" string="Actif" widget="boolean_toggle" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_quality_admin_users_form" model="ir.ui.view">
+        <field name="name">quality.admin.res.users.form</field>
+        <field name="model">res.users</field>
+        <field name="priority" eval="99"/>
+        <field name="arch" type="xml">
+            <form string="Collaborateur &amp; Droits d'Accès Qualité (DOQC)">
+                <sheet>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'avatar_128'}"/>
+                    <div class="oe_title">
+                        <label for="name" string="Nom et Prénom du Collaborateur"/>
+                        <h1>
+                            <field name="name" placeholder="Ex: Amadou DIALLO" required="1"/>
+                        </h1>
+                        <label for="login" string="Identifiant de connexion (Login / Email)"/>
+                        <h2>
+                            <field name="login" placeholder="Ex: amadou.diallo" required="1"/>
+                        </h2>
+                    </div>
+                    <group>
+                        <group string="Informations &amp; Organigramme (Escalade SLA N+1)">
+                            <field name="email" string="Adresse Email professionnelle"/>
+                            <field name="job_title" string="Poste / Fonction" placeholder="Ex: Ingénieur Réseaux &amp; Sécurité"/>
+                            <field name="department_id" string="Direction / Service"/>
+                            <field name="employee_parent_id" string="Supérieur Hiérarchique (N+1)" widget="many2one_avatar_employee"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Droits d'Accès Qualité (Utilisateur / Responsable Qualité)">
+                            <field name="groups_id" string="Groupes d'Utilisateurs Qualité"
+                                   widget="many2many_checkboxes"
+                                   domain="[('category_id', '=', %(neurotech_quality.module_category_quality_management)d)]"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_quality_admin_users_search" model="ir.ui.view">
+        <field name="name">quality.admin.res.users.search</field>
+        <field name="model">res.users</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher un Collaborateur">
+                <field name="name" string="Collaborateur" filter_domain="['|', ('name', 'ilike', self), ('login', 'ilike', self)]"/>
+                <field name="login"/>
+                <filter string="Responsable Qualité (RQ)" name="filter_rq" domain="[('groups_id', 'in', [%(neurotech_quality.group_quality_manager)d])]"/>
+                <filter string="Pilotes de Processus" name="filter_pilot" domain="[('groups_id', 'in', [%(neurotech_quality.group_quality_pilot)d])]"/>
+                <filter string="Investigateurs" name="filter_inv" domain="[('groups_id', 'in', [%(neurotech_quality.group_quality_investigator)d])]"/>
+                <filter string="Responsables d'Action" name="filter_resp" domain="[('groups_id', 'in', [%(neurotech_quality.group_quality_action_responsible)d])]"/>
+                <filter string="Administrateurs Système" name="filter_admin" domain="[('groups_id', 'in', [%(neurotech_quality.group_quality_admin)d])]"/>
+                <separator/>
+                <filter string="Actifs" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archivés" name="inactive" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_quality_admin_users" model="ir.actions.act_window">
+        <field name="name">Collaborateurs, Droits d'Accès &amp; Organigramme (N+1)</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quality_admin_users_search"/>
+        <field name="domain">[('share', '=', False)]</field>
+        <field name="context">{'from_quality_admin': True, 'default_role_declarant': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créez un collaborateur ou gérez ses droits d'accès (6 rôles DOQC) et son supérieur hiérarchique (N+1).
+            </p>
+        </field>
+    </record>
+
+    <record id="action_quality_admin_users_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_quality_admin_users_list"/>
+        <field name="act_window_id" ref="action_quality_admin_users"/>
+    </record>
+
+    <record id="action_quality_admin_users_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_quality_admin_users_form"/>
+        <field name="act_window_id" ref="action_quality_admin_users"/>
+    </record>
+
+    <!-- =========================================================================
+         2. VUES LISTE ET FORMULAIRE DES ACTEURS ET RÔLES (DOQC)
+         ========================================================================= -->
+
+    <record id="view_quality_roles_tree" model="ir.ui.view">
+        <field name="name">quality.roles.groups.list</field>
+        <field name="model">res.groups</field>
+        <field name="priority" eval="99"/>
+        <field name="arch" type="xml">
+            <list string="Acteurs et Rôles" create="0" delete="0">
+                <field name="name" string="Rôle" decoration-bf="1"/>
+                <field name="comment" string="Description"/>
+                <field name="users" string="Collaborateurs rattachés" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_quality_roles_form" model="ir.ui.view">
+        <field name="name">quality.roles.groups.form</field>
+        <field name="model">res.groups</field>
+        <field name="priority" eval="99"/>
+        <field name="arch" type="xml">
+            <form string="Rôle Qualité" create="0" delete="0">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Rôle officiel"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <field name="comment" string="Description &amp; Responsabilités"/>
+                    </group>
+                    <notebook>
+                        <page string="Collaborateurs rattachés à ce rôle" name="users_page">
+                            <field name="users" domain="[('share', '=', False)]">
+                                <list string="Collaborateurs">
+                                    <field name="name" string="Nom complet" decoration-bf="1"/>
+                                    <field name="login" string="Identifiant"/>
+                                    <field name="email" string="Email"/>
+                                    <field name="department_id" string="Direction / Service"/>
+                                    <field name="employee_parent_id" string="Supérieur (N+1)"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_quality_roles" model="ir.actions.act_window">
+        <field name="name">Groupes d'Utilisateurs (Utilisateur &amp; Responsable Qualité)</field>
+        <field name="res_model">res.groups</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('category_id', '=', ref('neurotech_quality.module_category_quality_management'))]"/>
+    </record>
+
+    <record id="action_quality_roles_view_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_quality_roles_tree"/>
+        <field name="act_window_id" ref="action_quality_roles"/>
+    </record>
+
+    <record id="action_quality_roles_view_form" model="ir.actions.act_window.view">
+        <field name="sequence" eval="2"/>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_quality_roles_form"/>
+        <field name="act_window_id" ref="action_quality_roles"/>
+    </record>
+
+    <!-- =========================================================================
+         3. GESTION DES MODÈLES DE COURRIER / EMAILS (NC & ACTIONS)
+         ========================================================================= -->
+
+    <record id="view_quality_mail_template_list" model="ir.ui.view">
+        <field name="name">quality.mail.template.list</field>
+        <field name="model">mail.template</field>
+        <field name="priority" eval="99"/>
+        <field name="arch" type="xml">
+            <list string="Modèles de Courrier &amp; Notifications Email (DOQC)">
+                <field name="name" string="Intitulé du Modèle" decoration-bf="1"/>
+                <field name="model_id" string="Objet concerné"/>
+                <field name="description" string="Étape / Déclencheur" optional="show"/>
+                <field name="subject" string="Objet du Courrier"/>
+                <field name="email_to" string="Destinataire (À)" optional="show"/>
+                <field name="email_cc" string="Copie (CC / N+1 / Direction)" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quality_admin_mail_templates" model="ir.actions.act_window">
+        <field name="name">Modèles de Courrier (Notifications Email)</field>
+        <field name="res_model">mail.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_quality_mail_template_list"/>
+        <field name="domain">[('model', 'in', ('quality.nc', 'quality.action'))]</field>
+        <field name="context" eval="{'default_model_id': ref('neurotech_quality.model_quality_nc')}"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Personnalisez les modèles de courrier électronique pour chaque étape du cycle NC et Actions.
+            </p>
+        </field>
+    </record>
+
+    <!-- =========================================================================
+         4. GESTION DES DIRECTIONS / SERVICES & NUMÉROTATION (SÉQUENCES)
+         ========================================================================= -->
+
+    <record id="action_quality_admin_departments" model="ir.actions.act_window">
+        <field name="name">Directions &amp; Services (Organigramme)</field>
+        <field name="res_model">hr.department</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configurez les Directions et Services de NEUROTECH SA.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_quality_admin_sequences" model="ir.actions.act_window">
+        <field name="name">Numérotation Automatique (NC &amp; Actions)</field>
+        <field name="res_model">ir.sequence</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('code', 'in', ('quality.nc.sequence', 'quality.action.sequence'))]</field>
+    </record>
+</odoo>

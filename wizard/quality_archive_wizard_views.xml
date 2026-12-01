@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quality_archive_wizard_form" model="ir.ui.view">
+        <field name="name">quality.archive.wizard.form</field>
+        <field name="model">quality.archive.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Export &amp; Archivage Global DOQC">
+                <group string="Périmètre d'extraction">
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="process_id" options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="include_attachments"/>
+                        <field name="include_audit_logs"/>
+                    </group>
+                </group>
+                <group string="Archive générée" invisible="not file_data">
+                    <field name="file_name" invisible="1"/>
+                    <field name="file_data" filename="file_name" readonly="1"/>
+                    <field name="summary_text" readonly="1" nolabel="1" colspan="2"/>
+                </group>
+                <footer>
+                    <button name="action_generate_archive" string="Générer l'Archive ZIP" type="object" class="btn-primary"/>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_quality_archive_wizard" model="ir.actions.act_window">
+        <field name="name">Export &amp; Archivage Global DOQC</field>
+        <field name="res_model">quality.archive.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>
+

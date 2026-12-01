@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu Racine Qualité DOQC -->
+    <menuitem id="menu_quality_root"
+              name="Qualité (DOQC)"
+              sequence="45"
+              web_icon="neurotech_quality,static/description/icon.png"
+              groups="neurotech_quality.group_quality_user"/>
+
+    <!-- Section 1 : Non-Conformités -->
+    <menuitem id="menu_quality_nc_main"
+              name="Non-Conformités"
+              parent="menu_quality_root"
+              sequence="10"/>
+
+    <menuitem id="menu_quality_nc_all"
+              name="Toutes les Fiches NC"
+              parent="menu_quality_nc_main"
+              action="action_quality_nc"
+              sequence="10"/>
+
+    <record id="action_quality_nc_my_declarations" model="ir.actions.act_window">
+        <field name="name">Mes Déclarations de NC</field>
+        <field name="res_model">quality.nc</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_quality_nc_search"/>
+        <field name="context">{'search_default_my_declarations': 1}</field>
+    </record>
+    <menuitem id="menu_quality_nc_my"
+              name="Mes Déclarations"
+              parent="menu_quality_nc_main"
+              action="action_quality_nc_my_declarations"
+              sequence="20"/>
+
+    <record id="action_quality_nc_my_investigations" model="ir.actions.act_window">
+        <field name="name">Mes Investigations</field>
+        <field name="res_model">quality.nc</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_quality_nc_search"/>
+        <field name="context">{'search_default_my_investigations': 1}</field>
+    </record>
+    <menuitem id="menu_quality_nc_investigations"
+              name="Mes Investigations"
+              parent="menu_quality_nc_main"
+              action="action_quality_nc_my_investigations"
+              sequence="30"
+              groups="neurotech_quality.group_quality_pilot,neurotech_quality.group_quality_investigator,neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin"/>
+
+    <record id="action_quality_nc_overdue" model="ir.actions.act_window">
+        <field name="name">NC en Retard SLA</field>
+        <field name="res_model">quality.nc</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_quality_nc_search"/>
+        <field name="context">{'search_default_overdue': 1}</field>
+    </record>
+    <menuitem id="menu_quality_nc_retard"
+              name="Non-Conformités en Retard"
+              parent="menu_quality_nc_main"
+              action="action_quality_nc_overdue"
+              sequence="40"/>
+
+    <!-- Section 2 : Actions Qualité -->
+    <menuitem id="menu_quality_action_main"
+              name="Actions Qualité"
+              parent="menu_quality_root"
+              sequence="20"/>
+
+    <menuitem id="menu_quality_action_all"
+              name="Toutes les Actions"
+              parent="menu_quality_action_main"
+              action="action_quality_action"
+              sequence="10"/>
+
+    <record id="action_quality_action_curative" model="ir.actions.act_window">
+        <field name="name">Actions Curatives</field>
+        <field name="res_model">quality.action</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="domain">[('action_type', '=', 'curative')]</field>
+        <field name="context">{'default_action_type': 'curative'}</field>
+        <field name="search_view_id" ref="view_quality_action_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucune action curative trouvée. Cliquez sur « Nouveau » pour en créer une.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_quality_action_curative"
+              name="Actions Curatives"
+              parent="menu_quality_action_main"
+              action="action_quality_action_curative"
+              sequence="12"/>
+
+    <record id="action_quality_action_corrective" model="ir.actions.act_window">
+        <field name="name">Actions Correctives</field>
+        <field name="res_model">quality.action</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="domain">[('action_type', '=', 'corrective')]</field>
+        <field name="context">{'default_action_type': 'corrective'}</field>
+        <field name="search_view_id" ref="view_quality_action_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucune action corrective trouvée. Cliquez sur « Nouveau » pour en créer une.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_quality_action_corrective"
+              name="Actions Correctives"
+              parent="menu_quality_action_main"
+              action="action_quality_action_corrective"
+              sequence="14"/>
+
+    <record id="action_quality_action_my" model="ir.actions.act_window">
+        <field name="name">Mes Actions à Réaliser</field>
+        <field name="res_model">quality.action</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_quality_action_search"/>
+        <field name="context">{'search_default_my_actions': 1, 'forbid_nc_origin': True, 'create': False}</field>
+    </record>
+    <menuitem id="menu_quality_action_my_menu"
+              name="Mes Actions à Réaliser"
+              parent="menu_quality_action_main"
+              action="action_quality_action_my"
+              sequence="20"/>
+
+    <record id="action_quality_action_overdue" model="ir.actions.act_window">
+        <field name="name">Actions en Retard</field>
+        <field name="res_model">quality.action</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_quality_action_search"/>
+        <field name="context">{'search_default_overdue': 1, 'create': False}</field>
+    </record>
+    <menuitem id="menu_quality_action_retard"
+              name="Actions en Retard"
+              parent="menu_quality_action_main"
+              action="action_quality_action_overdue"
+              sequence="30"/>
+
+    <!-- Section 3 : Tableaux de Bord & Reporting -->
+    <menuitem id="menu_quality_reporting_main"
+              name="Reporting &amp; Tableaux de Bord"
+              parent="menu_quality_root"
+              sequence="30"
+              groups="neurotech_quality.group_quality_pilot,neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,neurotech_quality.group_quality_direction"/>
+
+    <menuitem id="menu_quality_rep_dashboard_home"
+              name="1. Tableau de Bord KPI (DOQC)"
+              parent="menu_quality_reporting_main"
+              action="action_quality_dashboard_home"
+              sequence="5"/>
+
+    <menuitem id="menu_quality_rep_nc_menu"
+              name="2. Analyse des Non-Conformités"
+              parent="menu_quality_reporting_main"
+              action="action_quality_nc_dashboard_analysis"
+              sequence="10"/>
+
+    <menuitem id="menu_quality_rep_sla_menu"
+              name="3. Indicateurs Délais &amp; SLA"
+              parent="menu_quality_reporting_main"
+              action="action_quality_sla_dashboard_analysis"
+              sequence="20"/>
+
+    <menuitem id="menu_quality_rep_causes_menu"
+              name="4. Top Causes Récurrentes"
+              parent="menu_quality_reporting_main"
+              action="action_quality_causes_dashboard_analysis"
+              sequence="25"/>
+
+    <menuitem id="menu_quality_rep_actions_menu"
+              name="5. Analyse des Actions"
+              parent="menu_quality_reporting_main"
+              action="action_quality_action_dashboard_analysis"
+              sequence="30"/>
+
+    <menuitem id="menu_quality_rep_archive_menu"
+              name="6. Export &amp; Archivage Global (ZIP)"
+              parent="menu_quality_reporting_main"
+              action="action_quality_archive_wizard"
+              sequence="40"/>
+
+    <!-- Section 4 : Paramétrage & Configuration (Administrateur Système) -->
+    <menuitem id="menu_quality_config_main"
+              name="Configuration"
+              parent="menu_quality_root"
+              sequence="40"/>
+
+    <menuitem id="menu_quality_process_menu"
+              name="1. Processus IQM (Référentiel)"
+              parent="menu_quality_config_main"
+              action="action_quality_process"
+              sequence="10"
+              groups="neurotech_quality.group_quality_pilot,neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_cause_categories_menu"
+              name="1b. Catégories de Causes"
+              parent="menu_quality_config_main"
+              action="action_quality_cause_category"
+              sequence="15"
+              groups="neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_settings"
+              name="2. Délais SLA &amp; Paramètres"
+              parent="menu_quality_config_main"
+              action="action_quality_config_settings"
+              sequence="20"
+              groups="neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_mail_templates_menu"
+              name="3. Modèles de Courrier (Emails)"
+              parent="menu_quality_config_main"
+              action="action_quality_admin_mail_templates"
+              sequence="30"
+              groups="neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_users_access_menu"
+              name="4. Collaborateurs &amp; Droits d'Accès (N+1)"
+              parent="menu_quality_config_main"
+              action="action_quality_admin_users"
+              sequence="40"
+              groups="neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_roles_menu"
+              name="5. Groupes d'Utilisateurs"
+              parent="menu_quality_config_main"
+              action="action_quality_roles"
+              sequence="50"
+              groups="neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_departments_menu"
+              name="6. Directions &amp; Services"
+              parent="menu_quality_config_main"
+              action="action_quality_admin_departments"
+              sequence="60"
+              groups="neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_sequences_menu"
+              name="7. Numérotation (NC &amp; Actions)"
+              parent="menu_quality_config_main"
+              action="action_quality_admin_sequences"
+              sequence="70"
+              groups="neurotech_quality.group_quality_admin,base.group_system"/>
+
+    <menuitem id="menu_quality_archive_config_menu"
+              name="8. Export &amp; Archivage Global (ZIP)"
+              parent="menu_quality_config_main"
+              action="action_quality_archive_wizard"
+              sequence="80"
+              groups="neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,base.group_system"/>
+</odoo>

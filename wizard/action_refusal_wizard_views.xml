@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quality_action_refusal_wizard_form" model="ir.ui.view">
+        <field name="name">quality.action.refusal.wizard.form</field>
+        <field name="model">quality.action.refusal.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Contestation / Décision RQ Action">
+                <sheet>
+                    <group>
+                        <field name="action_id" readonly="1" options="{'no_open': True}"/>
+                        <field name="wizard_type" invisible="1"/>
+                        <field name="approval_decision" widget="radio" invisible="wizard_type != 'rq_closure'"/>
+                        <field name="reason" placeholder="Détaillez la raison ou le motif de contestation (obligatoire)..." widget="text"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Valider la décision" type="object" name="action_confirm" class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
+
