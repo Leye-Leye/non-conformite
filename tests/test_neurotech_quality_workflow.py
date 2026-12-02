@@ -70,7 +70,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             'groups_id': [(6, 0, [cls.group_internal.id, cls.group_user.id, cls.group_rq.id])],
         })
 
-        # Créer employés + lien hiérarchique N+1 pour Declarant et Investigateur
         cls.emp_mgr = Employees.create({'name': 'Manager N1 Test', 'work_email': 'n1.mgr@neurotech.sn', 'user_id': cls.user_mgr.id})
         cls.emp_decl = Employees.create({'name': 'Declarant Test', 'work_email': 'declarant@neurotech.sn', 'user_id': cls.user_decl.id, 'parent_id': cls.emp_mgr.id})
         cls.emp_pilot = Employees.create({'name': 'Pilote Test', 'work_email': 'pilot@neurotech.sn', 'user_id': cls.user_pilot.id})
@@ -103,7 +102,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc.action_submit()
         self.assertEqual(nc.state, 'submitted')
 
-        # ToDo et email créés UNIQUEMENT pour le RQ (personne d'autre, même si N+1 existe)
         rq_users = nc._get_rq_users()
         rq_todos = self.env['mail.activity'].sudo().search([
             ('res_model', '=', 'quality.nc'),
@@ -128,7 +126,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         for m in new_mails:
             self.assertNotIn('pilot@neurotech.sn', (m.email_to or '') + (m.email_cc or ''))
 
-        # Vérifier qu'aucune notification générique anglaise (« assigned to you ») n'a été générée par mail.activity
         activity_user_notifs = self.env['mail.message'].sudo().search([
             ('model', '=', 'quality.nc'),
             ('res_id', '=', nc.id),
@@ -139,7 +136,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             "La création d'un ToDo in-app ne doit pas générer d'email générique Odoo « assigned to you ».",
         )
 
-        # Visibilité stricte en 'submitted' : uniquement RQ et Déclarant
         self.assertTrue(self.env['quality.nc'].with_user(self.user_rq).search([('id', '=', nc.id)]))
         self.assertTrue(self.env['quality.nc'].with_user(self.user_decl).search([('id', '=', nc.id)]))
         for other_user in (self.user_mgr, self.user_pilot, self.user_backup, self.user_other):
@@ -152,7 +148,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc = self._create_sample_nc(self.user_decl)
         nc.action_submit()
 
-        # Demande de complément
         wiz_info = self.env['quality.nc.rejection.wizard'].with_user(self.user_rq).create({
             'nc_id': nc.id,
             'wizard_type': 'additional_info',
@@ -165,11 +160,9 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc.with_user(self.user_decl).action_submit_additional_info()
         self.assertEqual(nc.state, 'submitted')
 
-        # Acceptation sans criticité interdite
         with self.assertRaises(UserError):
             nc.with_user(self.user_rq).action_rq_accept()
 
-        # Acceptation critique -> SLA 5j + CC Direction
         mail_before = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
         nc.with_user(self.user_rq).write({'severity': 'critical'})
         nc.with_user(self.user_rq).action_rq_accept()
@@ -186,7 +179,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         dir_mail = crit_mails.filtered(lambda m: 'doqc@neurotech.sn' in (m.email_to or ''))
         self.assertIn('ALERTE Non-conformité critique', dir_mail.mail_message_id.subject or '')
 
-        # Test refus sur une autre NC critique (Déclarant + N+1/Direction CC + Pilote)
         nc2 = self._create_sample_nc(self.user_decl)
         nc2.action_submit()
         nc2.with_user(self.user_rq).write({'severity': 'critical'})
@@ -223,7 +215,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         })
         self.assertEqual(nc.sla_state, 'warning', "Le seuil J-4 configuré doit déclencher le statut 'warning'.")
 
-        # 1er appel cron -> envoie alerte J-X une seule fois (Investigateur + Pilote)
         mail_before = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
         self.env['quality.nc']._cron_check_sla_and_escalate()
         self.assertTrue(nc.sla_warning_sent)
@@ -231,13 +222,11 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(len(mails_1), 2)
         self.assertEqual({m.email_to for m in mails_1}, {'inv@neurotech.sn', 'pilot@neurotech.sn'})
 
-        # 2ème appel cron même jour -> pas de doublon
         last_id_1 = max(mails_1.ids)
         self.env['quality.nc']._cron_check_sla_and_escalate()
         mails_2 = self.env['mail.mail'].sudo().search([('id', '>', last_id_1), ('model', '=', 'quality.nc'), ('res_id', '=', nc.id)])
         self.assertEqual(len(mails_2), 0)
 
-        # Passage en retard SLA -> escalade anti-doublon (Investigateur, Pilote, N+1, RQ)
         nc.with_user(self.user_rq).write({'investigation_deadline': today - timedelta(days=2)})
         self.assertEqual(nc.sla_state, 'overdue')
         self.env['quality.nc']._cron_check_sla_and_escalate()
@@ -248,13 +237,11 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         for expected_addr in ('inv@neurotech.sn', 'pilot@neurotech.sn', 'n1.mgr@neurotech.sn', 'rq.test@neurotech.sn'):
             self.assertIn(expected_addr, all_to_3)
 
-        # Réexécution le même jour -> 0 nouvel email
         last_id_3 = max(mails_3.ids)
         self.env['quality.nc']._cron_check_sla_and_escalate()
         mails_4 = self.env['mail.mail'].sudo().search([('id', '>', last_id_3), ('model', '=', 'quality.nc'), ('res_id', '=', nc.id)])
         self.assertEqual(len(mails_4), 0)
 
-        # Même contrôle SLA J-X dynamique + anti-doublon sur quality.action
         act = self.env['quality.action'].with_user(self.user_pilot).create({
             'title': 'Action test SLA cron',
             'action_type': 'curative',
@@ -288,12 +275,10 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         })
         nc.with_user(self.user_pilot).action_assign_investigation()
 
-        # Bouton Création directe Action Curative depuis la NC
         cur_ctx = nc.with_user(self.user_pilot).action_create_curative_action()['context']
         self.assertEqual(cur_ctx['default_action_type'], 'curative')
         self.assertEqual(cur_ctx['default_nc_id'], nc.id)
 
-        # Finaliser investigation -> Notifie RQ + ToDo RQ
         nc.with_user(self.user_inv).write({
             'investigation_line_ids': [(0, 0, {
                 'description': 'Analyse 5M complète',
@@ -316,7 +301,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertIn('rq.test@neurotech.sn', inv_done_to)
         self.assertIn('pilot@neurotech.sn', inv_done_to)
 
-        # Créer Action Corrective avec multi-origines
         orig_audit = self.env.ref('neurotech_quality.action_origin_internal_audit')
         act_ctx = nc.with_user(self.user_pilot).action_create_corrective_action()['context']
         self.assertEqual(act_ctx['default_action_type'], 'corrective')
@@ -334,7 +318,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         })
         self.assertEqual(len(act.additional_origin_ids), 2, "L'action doit porter ses deux origines (NC + Audit interne).")
 
-        # RQ clôture l'investigation
         wiz_inv_close = self.env['quality.nc.close.wizard'].with_user(self.user_rq).create({
             'nc_id': nc.id,
             'decision': 'yes',
@@ -344,11 +327,9 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(nc.state, 'investigation_closed')
         self.assertEqual(nc.sla_state, 'respected')
 
-        # VERROU BLOQUANT : la NC reste bloquée tant que l'AC n'est pas clôturée
         with self.assertRaises(UserError):
             nc.with_user(self.user_rq).action_close_nc()
 
-        # Cycle complet de l'action incluant proposition (3 destinataires), contestation, approbation, complétion, clôture RQ
         mail_before_prop = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
         act.action_propose()
         self.assertEqual(act.state, 'waiting_approval')
@@ -384,7 +365,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         act.with_user(self.user_inv).action_approve()
         self.assertEqual(act.state, 'waiting_implementation')
 
-        # Preuves obligatoires
         with self.assertRaises(UserError):
             act.with_user(self.user_inv).action_mark_completed()
 
@@ -392,7 +372,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         act.with_user(self.user_inv).action_mark_completed()
         self.assertEqual(act.state, 'waiting_confirmation')
 
-        # Clôture Action par RQ -> déclenche auto-clôture NC*** !
         mail_before_close = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
         wiz_act_close = self.env['quality.action.refusal.wizard'].with_user(self.user_rq).create({
             'action_id': act.id,
@@ -411,7 +390,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(len(close_nc_mails), 2)
         self.assertEqual({m.email_to for m in close_nc_mails}, {'declarant@neurotech.sn', 'pilot@neurotech.sn'})
 
-        # Vérifier réouverture multi-cycles & historique
         wiz_reopen = self.env['quality.nc.reopen.wizard'].with_user(self.user_rq).create({
             'nc_id': nc.id,
             'reason': 'Récurrence constatée en production.',
@@ -429,11 +407,9 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc = self._create_sample_nc(self.user_decl)
         nc.action_submit()
 
-        # Activité en cours sur le pilote
         nc._schedule_quality_todo(self.user_pilot, summary='Todo test delegation', date_deadline=today)
         self.assertEqual(self.user_pilot.get_effective_quality_user(), self.user_pilot)
 
-        # Création d'une délégation active -> transfert automatique ToDo
         deleg = self.env['quality.delegation'].create({
             'delegator_id': self.user_pilot.id,
             'delegate_id': self.user_backup.id,
@@ -451,7 +427,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         ])
         self.assertEqual(transferred.user_id, self.user_backup)
 
-        # Expiration via cron
         deleg.write({'date_end': today - timedelta(days=1)})
         self.env['quality.delegation']._cron_process_delegations()
         self.assertEqual(deleg.state, 'expired')
@@ -459,7 +434,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
 
     def test_06_kpi_dashboard_reports_zip_archive_and_security(self):
         today = fields.Date.context_today(self.env.user)
-        # Créer une seconde NC en attente et une NC clôturée du premier coup avec pièce jointe
         nc_conf = self._create_sample_nc(self.user_decl)
         nc_conf.action_submit()
 
@@ -494,10 +468,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(nc_ok.state, 'closed')
         self.assertEqual(nc_ok.is_first_pass_closed, 1)
 
-        # Visibilité 100 % par statut (chacun ne voit que ce qui le concerne) :
-        # avant acceptation RQ, personne (hors RQ/Déclarant) ne voit nc_conf ;
-        # après acceptation RQ ou clôture, Pilote/Investigateurs/RQ voient leur périmètre,
-        # mais un collaborateur non impliqué ne voit aucune des deux NC (même clôturée).
         self.assertFalse(self.env['quality.nc'].with_user(self.user_pilot).search([('id', '=', nc_conf.id)]))
         self.assertFalse(self.env['quality.nc'].with_user(self.user_other).search([('id', 'in', [nc_conf.id, nc_ok.id])]))
         nc_conf.with_user(self.user_rq).write({'severity': 'minor'})
@@ -505,27 +475,22 @@ class TestNeurotechQualityWorkflow(TransactionCase):
 
         seen_by_other = self.env['quality.nc'].with_user(self.user_other).search([('id', 'in', [nc_conf.id, nc_ok.id])])
         self.assertFalse(seen_by_other)
-        # user_inv n'est investigateur que sur nc_ok -> ne voit pas nc_conf
         seen_by_inv = self.env['quality.nc'].with_user(self.user_inv).search([('id', 'in', [nc_conf.id, nc_ok.id])])
         self.assertEqual(seen_by_inv, nc_ok)
-        # Pilote & RQ voient nc_conf et nc_ok
         self.assertTrue(self.env['quality.nc'].with_user(self.user_pilot).search([('id', '=', nc_conf.id)]))
         self.assertTrue(self.env['quality.nc'].with_user(self.user_rq).search([('id', '=', nc_conf.id)]))
 
-        # 2 groupes d'utilisateurs visibles maximum dans la catégorie Qualité
         visible_groups = self.env['res.groups'].search([
             ('category_id', '=', self.env.ref('neurotech_quality.module_category_quality_management').id)
         ])
         self.assertEqual(len(visible_groups), 2)
 
-        # Dashboard KPI
         dash = self.env['quality.dashboard'].create({'process_id': self.process.id})
         self.assertGreaterEqual(dash.nc_total_count, 2)
         self.assertEqual(dash.sla_investigation_rate, 100.0)
         self.assertEqual(dash.first_pass_effectiveness_rate, 100.0)
         self.assertIn('Processus Test Qualité', str(dash.dashboard_tables_html))
 
-        # Rendu QWeb des 4 rapports (fiche + liste filtrée NC et Action) sans exception
         act_report = self.env['quality.action'].with_user(self.user_pilot).create({
             'title': 'Action PDF test',
             'action_type': 'corrective',
@@ -547,7 +512,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             html_bytes, _ext = report_service._render_qweb_html(xmlid, docs.ids)
             self.assertIn(expected_code.encode('utf-8'), html_bytes)
 
-        # Archive globale ZIP
         arch = self.env['quality.archive.wizard'].with_user(self.user_rq).create({
             'date_from': today - timedelta(days=1),
             'date_to': today + timedelta(days=1),
@@ -586,13 +550,9 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             'groups_id': [(6, 0, [self.group_internal.id, self.group_user.id, self.group_dir.id])],
         })
 
-        # -----------------------------------------------------------------
-        # 1. VERROUS PROPRIÉTAIRE & STATUTS SUR NON-CONFORMITÉS (quality.nc)
-        # -----------------------------------------------------------------
         nc = self._create_sample_nc(self.user_decl)
         self.assertEqual(nc.state, 'draft')
 
-        # En brouillon : seul le déclarant peut modifier la déclaration & soumettre
         nc_as_decl = nc.with_user(self.user_decl)
         self.assertTrue(nc_as_decl.can_edit_declaration)
         self.assertTrue(nc_as_decl.can_edit_scope)
@@ -601,7 +561,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertFalse(nc_as_decl.can_edit_investigation)
         self.assertFalse(nc_as_decl.can_rq_evaluate)
 
-        # Le déclarant ne peut pas forcer la gravité, l'investigation ou un changement direct de statut
         with self.assertRaises(AccessError):
             nc_as_decl.write({'severity': 'critical'})
         with self.assertRaises(AccessError):
@@ -617,12 +576,10 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 'x_detected_by_employee_id': self.emp_decl.id,
             })
 
-        # Un autre utilisateur ne voit même pas le brouillon d'autrui et le pilote ne peut éditer le brouillon d'autrui
         self.assertFalse(self.env['quality.nc'].with_user(self.user_other).search([('id', '=', nc.id)]))
         with self.assertRaises(AccessError):
             nc.with_user(self.user_pilot).write({'title': 'Tentative pilote sur brouillon'})
 
-        # Soumission -> statut 'submitted' : le déclarant est désormais figé en lecture seule !
         nc_as_decl.action_submit()
         self.assertFalse(nc_as_decl.can_edit_declaration)
         self.assertFalse(nc_as_decl.can_submit_nc)
@@ -632,7 +589,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         with self.assertRaises(AccessError):
             nc_as_decl.unlink()
 
-        # En 'submitted' : visibilité et actions STRICTEMENT limitées au Déclarant (lecture) et au RQ (évaluation)
         for hidden_u in (self.user_other, self.user_mgr, self.user_pilot, self.user_backup, user_admin, user_dir):
             self.assertFalse(
                 self.env['quality.nc'].with_user(hidden_u).search([('id', '=', nc.id)]),
@@ -650,7 +606,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         with self.assertRaises(AccessError):
             nc_as_admin.action_rq_accept()
 
-        # En 'submitted' : seul le RQ peut demander un complément, rejeter ou accepter
         nc_as_rq = nc.with_user(self.user_rq)
         self.assertTrue(nc_as_rq.can_rq_evaluate)
         self.assertTrue(nc_as_rq.can_edit_severity)
@@ -664,7 +619,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 'reason': 'Pilote tente complément',
             }).action_confirm()
 
-        # Demande de complément -> statut 'additional_info' : seul le déclarant peut répondre et renvoyer (toujours invisible aux tiers/pilote/admin)
         self.env['quality.nc.rejection.wizard'].with_user(self.user_rq).create({
             'nc_id': nc.id,
             'wizard_type': 'additional_info',
@@ -682,8 +636,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc_as_decl.write({'additional_info_response': 'Poste B12'})
         nc_as_decl.action_submit_additional_info()
 
-        # Acceptation par RQ -> 'in_investigation' : visible en lecture pour Admin/Direction et gérée par Pilote/Suppléant,
-        # mais un tiers non impliqué (user_other) ne voit toujours rien.
         nc_as_rq.write({'severity': 'major'})
         nc_as_rq.action_rq_accept()
         self.assertFalse(self.env['quality.nc'].with_user(self.user_other).search([('id', '=', nc.id)]))
@@ -716,7 +668,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         with self.assertRaises(AccessError):
             nc_as_decl.write({'is_curative_action_needed': 'no'})
 
-        # Pilote affecte user_inv : l'investigateur peut investiguer mais ne peut pas changer l'équipe ni le curatif ni le SLA
         nc_as_pilot.write({
             'investigator_ids': [(6, 0, [self.user_inv.id])],
             'is_curative_action_needed': 'yes',
@@ -742,7 +693,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         with self.assertRaises(ValidationError):
             nc_as_inv.write({'investigation_line_ids': [(0, 0, {})]})
 
-        # Chaque acteur ajoute sa contribution : nom/prénom automatique selon l'utilisateur connecté
         nc_as_inv.write({
             'investigation_line_ids': [
                 (0, 0, {
@@ -759,7 +709,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertTrue(inv_line.with_user(self.user_inv).can_edit_line)
         self.assertFalse(inv_line.with_user(self.user_pilot).can_edit_line)
 
-        # Un collègue (pilote) ne peut pas modifier la ligne d'un autre auteur ni changer son nom, mais peut ajouter la sienne
         with self.assertRaises(AccessError):
             inv_line.with_user(self.user_pilot).write({'description': 'Édition ligne autrui interdite'})
         with self.assertRaises(AccessError):
@@ -780,7 +729,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc_as_inv.action_complete_investigation()
         self.assertEqual(nc.state, 'investigation_closed')
 
-        # En 'investigation_closed' : investigation figée pour pilote/investigateur, validation clôture réservée au RQ
         self.assertFalse(nc_as_inv.can_edit_investigation)
         self.assertFalse(nc_as_pilot.can_edit_investigation)
         with self.assertRaises(AccessError):
@@ -803,7 +751,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         }).action_confirm()
         self.assertEqual(nc.state, 'closed')
 
-        # En 'closed' : même le RQ est en lecture seule sur tous les champs (hors réouverture via wizard)
         self.assertFalse(nc_as_rq.can_modify_current_phase)
         self.assertTrue(nc_as_rq.can_rq_reopen_nc)
         with self.assertRaises(UserError):
@@ -814,10 +761,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 'reason': 'Pilote tente réouverture',
             }).action_confirm()
 
-        # -----------------------------------------------------------------
-        # 2. VERROUS PROPRIÉTAIRE & STATUTS SUR ACTIONS (quality.action)
-        # -----------------------------------------------------------------
-        # Processus neutre où user_decl (initiateur) != user_other (responsable) != user_rq
         proc_neutral = self.env['quality.process'].create({
             'name': 'Processus Neutre Test',
             'code': 'NEUT-01',
@@ -839,12 +782,10 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         act_inv = act.with_user(self.user_inv)
         act_rq = act.with_user(self.user_rq)
 
-        # Tier non impliqué (user_inv) : pas de lecture/écriture
         self.assertFalse(self.env['quality.action'].with_user(self.user_inv).search([('id', '=', act.id)]))
         with self.assertRaises(AccessError):
             act_inv.write({'title': 'Hack action'})
 
-        # En 'draft' : initiateur édite cadrage et soumet ; responsable ne peut pas éditer le cadrage ni approuver
         self.assertTrue(act_init.can_edit_setup)
         self.assertTrue(act_init.can_propose_action)
         self.assertFalse(act_init.can_edit_proofs)
@@ -859,7 +800,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         act_init.action_propose()
         self.assertEqual(act.state, 'waiting_approval')
 
-        # En 'waiting_approval' : seul le responsable (ou RQ) approuve/conteste ; initiateur verrouillé
         self.assertFalse(act_init.can_edit_setup)
         self.assertFalse(act_init.can_respond_action)
         self.assertTrue(act_resp.can_respond_action)
@@ -873,8 +813,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         act_resp.action_approve()
         self.assertEqual(act.state, 'waiting_implementation')
 
-        # En 'waiting_implementation' : seul le responsable dépose ses preuves et marque réalisée ;
-        # le responsable ne peut pas décaler son propre délai sans le RQ
         self.assertTrue(act_resp.can_edit_proofs)
         self.assertTrue(act_resp.can_complete_action)
         self.assertFalse(act_resp.can_edit_deadline)
@@ -890,7 +828,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         act_resp.action_mark_completed()
         self.assertEqual(act.state, 'waiting_confirmation')
 
-        # En 'waiting_confirmation' : seul le RQ valide la clôture ; ni initiateur ni responsable ne peuvent modifier
         self.assertFalse(act_resp.can_modify_current_phase)
         self.assertFalse(act_init.can_modify_current_phase)
         self.assertTrue(act_rq.can_rq_validate_action)
@@ -918,7 +855,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
     def test_08_delegation_privileges_and_form_view_rendering(self):
         today = fields.Date.context_today(self.env.user)
 
-        # Anti-usurpation de délégation : un tiers ne peut pas créer une délégation au nom du RQ
         with self.assertRaises(AccessError):
             self.env['quality.delegation'].with_user(self.user_other).create({
                 'delegator_id': self.user_rq.id,
@@ -928,7 +864,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 'reason': 'Tentative élévation privilèges',
             })
 
-        # Délégation officielle du RQ vers user_backup -> user_backup hérite temporairement des droits RQ
         deleg_rq = self.env['quality.delegation'].with_user(self.user_rq).create({
             'delegator_id': self.user_rq.id,
             'delegate_id': self.user_backup.id,
@@ -946,12 +881,10 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc_as_backup.action_rq_accept()
         self.assertEqual(nc.state, 'in_investigation')
 
-        # Fin de délégation -> révocation immédiate des droits RQ du suppléant
         deleg_rq.with_user(self.user_rq).write({'date_end': today - timedelta(days=1)})
         self.env['quality.delegation']._cron_process_delegations()
         self.assertFalse(self.user_backup.is_effective_quality_manager())
 
-        # Validation réelle des vues Form XML (aucun champ indéfini, création fluide + mode lecture seule tiers)
         with Form(self.env['quality.nc'].with_user(self.user_decl)) as f_nc:
             f_nc.title = 'Test Formulaire OWL NC'
             f_nc.process_id = self.process
@@ -985,7 +918,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(len(created_nc.investigation_line_ids), 2)
         self.assertEqual(created_nc.investigation_line_ids[1].user_id, self.user_pilot)
 
-        # Un tiers non concerné ne voit toujours pas created_nc, et le déclarant est en lecture seule en investigation
         self.assertFalse(self.env['quality.nc'].with_user(self.user_other).search([('id', '=', created_nc.id)]))
         with Form(created_nc.with_user(self.user_decl)) as f_readonly:
             self.assertFalse(f_readonly.can_modify_current_phase)
@@ -1007,7 +939,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
     def test_09_menus_search_filters_and_sla_exclusions(self):
         today = fields.Date.context_today(self.env.user)
 
-        # 1. Vérifier les actions de menu (Toutes les Actions / Curatives / Correctives / Mes Actions / En Retard)
         act_all = self.env.ref('neurotech_quality.action_quality_action')
         act_cur = self.env.ref('neurotech_quality.action_quality_action_curative')
         act_cor = self.env.ref('neurotech_quality.action_quality_action_corrective')
@@ -1027,7 +958,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(safe_eval(act_late.context or '{}').get('search_default_overdue'), 1)
         self.assertIs(safe_eval(act_late.context or '{}').get('create'), False)
 
-        # 2. Créer des actions de test (en retard réel, annulée, curative vs corrective)
         act_overdue_stale = self.env['quality.action'].with_user(self.user_pilot).create({
             'title': 'Action retard avec SLA stale',
             'action_type': 'curative',
@@ -1053,7 +983,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         act_cancelled.action_cancel()
         self.assertEqual(act_cancelled.sla_state, 'ontime', "Une action annulée ne doit pas rester 'overdue'.")
 
-        # Simuler un sla_state stocké périmé ('warning') suite au passage des jours
         self.env.cr.execute("UPDATE quality_action SET sla_state = 'warning' WHERE id = %s", (act_overdue_stale.id,))
         act_overdue_stale.invalidate_recordset(['sla_state'])
 
@@ -1075,12 +1004,10 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         backup_proc_domain = safe_eval(filters['my_process_actions'], {'uid': self.user_backup.id, 'context_today': lambda: today})
         self.assertIn(act_overdue_stale, self.env['quality.action'].search(backup_proc_domain))
 
-        # Le cron recalcule le sla_state stocké sur les actions ouvertes
         self.env['quality.action']._cron_check_action_sla_and_escalate()
         self.assertEqual(act_overdue_stale.sla_state, 'overdue')
         self.assertEqual(act_cancelled.sla_state, 'ontime')
 
-        # 3. Vérifier l'équivalent côté NC (annulée -> 'ontime', filtre overdue sans 'investigation_closed', backup_pilot)
         nc_cancelled = self._create_sample_nc(self.user_decl)
         nc_cancelled.action_submit()
         nc_cancelled.with_user(self.user_rq).write({'severity': 'critical'})
@@ -1101,7 +1028,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc_overdue = self.env['quality.nc'].search(safe_eval(nc_filters['overdue'], eval_ctx))
         self.assertNotIn(nc_cancelled, nc_overdue)
 
-        # 4. Vérifier l'interdiction de créer une action sur une NC depuis « Mes Actions à Réaliser » (forbid_nc_origin)
         nc_open = self._create_sample_nc(self.user_decl)
         nc_open.action_submit()
         nc_open.with_user(self.user_rq).write({'severity': 'minor'})
@@ -1150,7 +1076,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         with self.assertRaises(UserError):
             non_nc_act.with_user(self.user_inv).with_context(forbid_nc_origin=True).write({'origin_type': 'nc'})
 
-        # Une action existante liée à une NC reste consultable et exécutable depuis « Mes Actions à Réaliser »
         existing_nc_act = self.env['quality.action'].with_user(self.user_pilot).create({
             'title': 'Action existante sur NC',
             'origin_type': 'nc',
@@ -1173,7 +1098,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         existing_nc_act.with_user(self.user_inv).with_context(forbid_nc_origin=True).action_mark_completed()
         self.assertEqual(existing_nc_act.state, 'waiting_confirmation')
 
-        # 5. Vérifier le préremplissage automatique du Service/Direction selon le Déclarant sélectionné
         dept_a = self.env['hr.department'].create({'name': 'Direction Qualité Test'})
         dept_b = self.env['hr.department'].create({'name': 'Direction Technique Test'})
         self.emp_decl.sudo().write({'department_id': dept_a.id})
@@ -1190,7 +1114,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             self.assertEqual(f_dept.x_detected_by_employee_id, self.emp_pilot)
             self.assertEqual(f_dept.department_id, dept_b)
             self.assertFalse(f_dept.can_edit_department)
-            # Bascule vers un utilisateur sans département -> redevient vide et éditable
             f_dept.user_id = self.user_other
             self.assertFalse(f_dept.department_id)
             self.assertTrue(f_dept.can_edit_department)
@@ -1212,7 +1135,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc_dept.with_user(self.user_rq).action_submit()
         self.assertEqual(nc_dept.state, 'submitted')
 
-        # 6. Visibilité 100 % par statut sans case is_confidential : manager de direction & responsable d'action
         self.assertNotIn('is_confidential', self.env['quality.nc']._fields)
         nc_form_arch = self.env.ref('neurotech_quality.view_quality_nc_form').get_combined_arch()
         nc_search_arch = self.env.ref('neurotech_quality.view_quality_nc_search').get_combined_arch()
@@ -1253,7 +1175,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
 class TestNeurotechQualityAssetsAndContent(HttpCase):
 
     def test_01_backend_assets_and_investigation_line_pdf_content(self):
-        # Vérifier l'enregistrement des assets JS et QWeb du widget nt_binary_consult dans web.assets_backend
         bundle = self.env['ir.qweb']._get_asset_bundle('web.assets_backend', debug_assets=False)
         self.assertTrue(any(asset.url.endswith('/neurotech_quality/static/src/js/investigation_binary_field.js') for asset in bundle.javascripts))
         self.assertTrue(any(asset.url.endswith('/neurotech_quality/static/src/js/chatter_attachment_guard.js') for asset in bundle.javascripts))
@@ -1269,7 +1190,6 @@ class TestNeurotechQualityAssetsAndContent(HttpCase):
         self.assertIn('neurotech_quality.InvestigationBinaryField', joined_templates)
         self.assertIn('onFileConsult', joined_templates)
 
-        # Vérifier l'accès HTTP /web/content pour consulter et télécharger la pièce jointe d'une ligne d'investigation
         Users = self.env['res.users'].with_context(no_reset_password=True)
         group_user = self.env.ref('neurotech_quality.group_quality_user')
         group_internal = self.env.ref('base.group_user')
@@ -1337,7 +1257,6 @@ class TestNeurotechQualityAssetsAndContent(HttpCase):
         )
         self.assertNotEqual(resp_forbidden.status_code, 200)
 
-        # Interdiction stricte de supprimer ou détacher un document affiché dans « Files » (Chatter) sur NC / Action
         chatter_att = self.env['ir.attachment'].with_user(pilot).create({
             'name': 'Bon_livraison_chatter.pdf',
             'datas': base64.b64encode(b'%PDF-1.4 Chatter Protected File'),
@@ -1362,7 +1281,6 @@ class TestNeurotechQualityAssetsAndContent(HttpCase):
         self.assertIn('error', payload)
         self.assertTrue(chatter_att.sudo().exists())
 
-        # Même protection sur quality.action, tandis qu'une pièce jointe en cours de rédaction (composer) reste supprimable
         action_rec = self.env['quality.action'].with_user(pilot).create({
             'title': 'Action protection PJ',
             'action_type': 'corrective',

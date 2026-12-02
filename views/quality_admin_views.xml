@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- =========================================================================
-         1. GESTION DES COLLABORATEURS, DROITS D'ACCÈS (6 RÔLES) & ORGANIGRAMME N+1
-         ========================================================================= -->
 
     <record id="view_quality_admin_users_list" model="ir.ui.view">
         <field name="name">quality.admin.res.users.list</field>
@@ -107,10 +104,6 @@
         <field name="act_window_id" ref="action_quality_admin_users"/>
     </record>
 
-    <!-- =========================================================================
-         2. VUES LISTE ET FORMULAIRE DES ACTEURS ET RÔLES (DOQC)
-         ========================================================================= -->
-
     <record id="view_quality_roles_tree" model="ir.ui.view">
         <field name="name">quality.roles.groups.list</field>
         <field name="model">res.groups</field>
@@ -179,10 +172,6 @@
         <field name="act_window_id" ref="action_quality_roles"/>
     </record>
 
-    <!-- =========================================================================
-         3. GESTION DES MODÈLES DE COURRIER / EMAILS (NC & ACTIONS)
-         ========================================================================= -->
-
     <record id="view_quality_mail_template_list" model="ir.ui.view">
         <field name="name">quality.mail.template.list</field>
         <field name="model">mail.template</field>
@@ -212,10 +201,6 @@
             </p>
         </field>
     </record>
-
-    <!-- =========================================================================
-         4. GESTION DES DIRECTIONS / SERVICES & NUMÉROTATION (SÉQUENCES)
-         ========================================================================= -->
 
     <record id="action_quality_admin_departments" model="ir.actions.act_window">
         <field name="name">Directions &amp; Services (Organigramme)</field>

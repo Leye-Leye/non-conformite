@@ -51,7 +51,6 @@ class QualityActionRefusalWizard(models.TransientModel):
                     body=_("Clôture de l'action validée avec succès par le RQ.<br/><b>Commentaire :</b><br/>%s") % escaped_reason
                 )
                 act._notify_action_closed()
-                # Vérifier clôture automatique des NC associées si investigation clôturée (CdC p.5***)
                 act._check_auto_close_linked_ncs()
             else:
                 act._mark_quality_todos_done(feedback=_("Clôture d'action refusée par le RQ."))

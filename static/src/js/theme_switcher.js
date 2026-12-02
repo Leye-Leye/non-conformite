@@ -56,7 +56,6 @@
         try {
             localStorage.setItem(STORAGE_KEY, valid);
         } catch (_e) {
-            // Ignore storage errors
         }
         const items = document.querySelectorAll(".nt-theme-item");
         items.forEach((el) => {

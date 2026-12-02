@@ -26,7 +26,6 @@ class QualityNCReopenWizard(models.TransientModel):
         sla_labels = dict(nc._fields['sla_state'].selection)
         state_labels = dict(nc._fields['state'].selection)
 
-        # Archivage structuré du cycle précédent dans quality.nc.cycle
         self.env['quality.nc.cycle'].sudo().create({
             'nc_id': nc.id,
             'cycle_number': new_cycle_no,

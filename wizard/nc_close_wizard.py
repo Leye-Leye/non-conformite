@@ -56,7 +56,6 @@ class QualityNCCloseWizard(models.TransientModel):
                         to_emails=dir_emails,
                     )
 
-            # Si aucune AC n'est requise et aucune action en attente : clôture directe
             if nc.is_corrective_action_needed == 'no' and nc.pending_action_count == 0:
                 nc.action_close_nc()
             elif nc.is_corrective_action_needed == 'yes' and nc.pending_action_count == 0 and pilot:

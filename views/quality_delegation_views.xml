@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Vue Arborescence Délégations -->
     <record id="view_quality_delegation_tree" model="ir.ui.view">
         <field name="name">quality.delegation.list</field>
         <field name="model">quality.delegation</field>
@@ -20,7 +19,6 @@
         </field>
     </record>
 
-    <!-- Vue Formulaire Délégation -->
     <record id="view_quality_delegation_form" model="ir.ui.view">
         <field name="name">quality.delegation.form</field>
         <field name="model">quality.delegation</field>
@@ -63,7 +61,6 @@
         </field>
     </record>
 
-    <!-- Action Fenêtre Délégations -->
     <record id="action_quality_delegation" model="ir.actions.act_window">
         <field name="name">Délégations de Rôles</field>
         <field name="res_model">quality.delegation</field>

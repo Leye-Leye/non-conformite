@@ -88,7 +88,6 @@
         </t>
     </template>
 
-    <!-- Rapport Liste Multi-Enregistrements Filtrée : Actions Qualité -->
     <record id="action_report_quality_action_list" model="ir.actions.report">
         <field name="name">Liste Synthétique des Actions Qualité (PDF)</field>
         <field name="model">quality.action</field>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Vue Formulaire : Tableau de Bord Exécutif DOQC (KPI) -->
     <record id="view_quality_dashboard_form" model="ir.ui.view">
         <field name="name">quality.dashboard.form</field>
         <field name="model">quality.dashboard</field>
@@ -99,7 +98,6 @@
         </field>
     </record>
 
-    <!-- Action : Tableau de Bord Pilotage DOQC -->
     <record id="action_quality_dashboard_home" model="ir.actions.act_window">
         <field name="name">Tableau de Bord Pilotage DOQC</field>
         <field name="res_model">quality.dashboard</field>
@@ -108,7 +106,6 @@
         <field name="target">inline</field>
     </record>
 
-    <!-- Vue Graphique : Répartition des NC par Statut et Criticité -->
     <record id="view_quality_nc_dashboard_graph_status" model="ir.ui.view">
         <field name="name">quality.nc.dashboard.graph.status</field>
         <field name="model">quality.nc</field>
@@ -120,7 +117,6 @@
         </field>
     </record>
 
-    <!-- Vue Graphique : Respect des Délais SLA (Investigation) -->
     <record id="view_quality_nc_dashboard_graph_sla" model="ir.ui.view">
         <field name="name">quality.nc.dashboard.graph.sla</field>
         <field name="model">quality.nc</field>
@@ -131,7 +127,6 @@
         </field>
     </record>
 
-    <!-- Vue Graphique : Top Causes Récurrentes -->
     <record id="view_quality_nc_dashboard_graph_causes" model="ir.ui.view">
         <field name="name">quality.nc.dashboard.graph.causes</field>
         <field name="model">quality.nc</field>
@@ -143,7 +138,6 @@
         </field>
     </record>
 
-    <!-- Vue Référentiel : Catégories de Causes Récurrentes -->
     <record id="view_quality_cause_category_tree" model="ir.ui.view">
         <field name="name">quality.cause.category.list</field>
         <field name="model">quality.cause.category</field>
@@ -164,7 +158,6 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <!-- Action Reporting : Analyse des Non-Conformités -->
     <record id="action_quality_nc_dashboard_analysis" model="ir.actions.act_window">
         <field name="name">Analyse des Non-Conformités</field>
         <field name="res_model">quality.nc</field>
@@ -173,7 +166,6 @@
         <field name="context">{'search_default_group_process': 1}</field>
     </record>
 
-    <!-- Action Reporting : Performance SLA -->
     <record id="action_quality_sla_dashboard_analysis" model="ir.actions.act_window">
         <field name="name">Indicateurs de Délais &amp; SLA</field>
         <field name="res_model">quality.nc</field>
@@ -181,7 +173,6 @@
         <field name="view_id" ref="view_quality_nc_dashboard_graph_sla"/>
     </record>
 
-    <!-- Action Reporting : Top Causes Récurrentes -->
     <record id="action_quality_causes_dashboard_analysis" model="ir.actions.act_window">
         <field name="name">Top Causes Récurrentes</field>
         <field name="res_model">quality.nc</field>
@@ -190,7 +181,6 @@
         <field name="context">{'search_default_group_cause_category': 1}</field>
     </record>
 
-    <!-- Action Reporting : Actions Qualité -->
     <record id="action_quality_action_dashboard_analysis" model="ir.actions.act_window">
         <field name="name">Analyse des Actions</field>
         <field name="res_model">quality.action</field>

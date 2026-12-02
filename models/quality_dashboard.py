@@ -18,7 +18,6 @@ class QualityDashboard(models.TransientModel):
         ('critical', 'Critique'),
     ], string="Criticité")
 
-    # Indicateurs NC
     nc_total_count = fields.Integer(string="Total NC", compute='_compute_kpis')
     nc_open_count = fields.Integer(string="NC En cours", compute='_compute_kpis')
     nc_closed_count = fields.Integer(string="NC Clôturées", compute='_compute_kpis')
@@ -26,20 +25,17 @@ class QualityDashboard(models.TransientModel):
     nc_overdue_count = fields.Integer(string="NC En retard SLA", compute='_compute_kpis')
     nc_reopened_count = fields.Integer(string="NC Réouvertes", compute='_compute_kpis')
 
-    # Taux SLA & Efficacité (%)
     sla_investigation_rate = fields.Float(string="Respect SLA Investigation (%)", digits=(5, 1), compute='_compute_kpis')
     sla_curative_rate = fields.Float(string="Respect SLA Curatif (%)", digits=(5, 1), compute='_compute_kpis')
     sla_corrective_rate = fields.Float(string="Respect SLA Actions Correctives (%)", digits=(5, 1), compute='_compute_kpis')
     sla_action_global_rate = fields.Float(string="Respect SLA Global Actions (%)", digits=(5, 1), compute='_compute_kpis')
     first_pass_effectiveness_rate = fields.Float(string="Efficacité 1er Contrôle (%)", digits=(5, 1), compute='_compute_kpis')
 
-    # Indicateurs Actions
     action_total_count = fields.Integer(string="Total Actions", compute='_compute_kpis')
     action_open_count = fields.Integer(string="Actions En cours", compute='_compute_kpis')
     action_closed_count = fields.Integer(string="Actions Clôturées", compute='_compute_kpis')
     action_overdue_count = fields.Integer(string="Actions En retard", compute='_compute_kpis')
 
-    # Tableaux HTML détaillés (Statuts, Top Processus, Top Causes Récurrentes, Actions)
     dashboard_tables_html = fields.Html(string="Analyse Détaillée", compute='_compute_kpis', sanitize=False)
 
     def _build_nc_domain(self):
@@ -84,7 +80,6 @@ class QualityDashboard(models.TransientModel):
             ncs = NC.search(rec._build_nc_domain())
             actions = Action.search(rec._build_action_domain())
 
-            # Compteurs NC
             rec.nc_total_count = len(ncs)
             rec.nc_open_count = len(ncs.filtered(lambda n: n.state in in_progress_states))
             closed_ncs = ncs.filtered(lambda n: n.state == 'closed')
@@ -93,16 +88,13 @@ class QualityDashboard(models.TransientModel):
             rec.nc_overdue_count = len(ncs.filtered(lambda n: n.sla_state == 'overdue'))
             rec.nc_reopened_count = len(ncs.filtered(lambda n: n.reopen_count > 0))
 
-            # SLA Investigation
             inv_eval = ncs.filtered(lambda n: n.sla_state in ('respected', 'breached'))
             inv_ok = inv_eval.filtered(lambda n: n.sla_state == 'respected')
             rec.sla_investigation_rate = rec._compute_rate(len(inv_ok), len(inv_eval))
 
-            # Efficacité 1er contrôle vs réouvertures
             first_pass = closed_ncs.filtered(lambda n: n.reopen_count == 0)
             rec.first_pass_effectiveness_rate = rec._compute_rate(len(first_pass), len(closed_ncs))
 
-            # Compteurs & SLA Actions
             rec.action_total_count = len(actions)
             rec.action_open_count = len(actions.filtered(lambda a: a.state in open_action_states))
             closed_actions = actions.filtered(lambda a: a.state == 'closed')
@@ -130,14 +122,12 @@ class QualityDashboard(models.TransientModel):
         sev_labels = dict(self.env['quality.nc']._fields['severity'].selection)
         act_type_labels = dict(self.env['quality.action']._fields['action_type'].selection)
 
-        # 1. SLA & Efficacité détaillés
         def fmt_ratio(ok_set, total_set):
             if not total_set:
                 return "N/A (0 / 0)"
             pct = self._compute_rate(len(ok_set), len(total_set))
             return f"{pct:.1f}% ({len(ok_set)} / {len(total_set)})"
 
-        # 2. Top Processus concernés
         proc_counter = Counter(ncs.mapped('process_id'))
         top_procs = proc_counter.most_common(6)
         proc_rows = ""
@@ -156,7 +146,6 @@ class QualityDashboard(models.TransientModel):
         if not proc_rows:
             proc_rows = '<tr><td colspan="4" class="text-center text-muted">Aucune donnée sur la période</td></tr>'
 
-        # 3. Top Causes récurrentes
         cat_counter = Counter(n.cause_category_id.name if n.cause_category_id else _("Non catégorisée") for n in ncs)
         top_cats = cat_counter.most_common(6)
         cat_rows = ""
@@ -173,7 +162,6 @@ class QualityDashboard(models.TransientModel):
         if not cat_rows:
             cat_rows = '<tr><td colspan="3" class="text-center text-muted">Aucune cause enregistrée</td></tr>'
 
-        # 4. Répartition Statuts & Criticités
         status_rows = ""
         for code, label in state_labels.items():
             cnt = len(ncs.filtered(lambda n, st=code: n.state == st))
@@ -190,7 +178,6 @@ class QualityDashboard(models.TransientModel):
         if unqualified:
             sev_rows += f"<tr><td>Non qualifiée</td><td class='text-center fw-bold'>{unqualified}</td></tr>"
 
-        # 5. Synthèse Actions par Typologie
         act_rows = ""
         for code, label in act_type_labels.items():
             a_set = actions.filtered(lambda a, tp=code: a.action_type == tp)

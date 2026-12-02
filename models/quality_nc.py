@@ -235,7 +235,6 @@ class QualityNC(models.Model):
         help="Photos, documents probants, comptes-rendus."
     )
 
-    # Circuit d'évaluation RQ
     state = fields.Selection([
         ('draft', 'Brouillon'),
         ('submitted', 'Attente évaluation RQ'),
@@ -257,7 +256,6 @@ class QualityNC(models.Model):
     additional_info_request = fields.Text(string="Demande de complément (RQ)", tracking=True, copy=False)
     additional_info_response = fields.Text(string="Réponse du déclarant", tracking=True, copy=False)
 
-    # Réaction curative immédiate (qualifiée par le pilote)
     is_curative_action_needed = fields.Selection([
         ('yes', 'Oui'),
         ('no', 'Non')
@@ -267,7 +265,6 @@ class QualityNC(models.Model):
         help="Endiguement à chaud réalisé ou préconisé immédiatement par le pilote."
     )
 
-    # Investigation & Analyse des causes
     investigator_ids = fields.Many2many(
         'res.users',
         'quality_nc_investigators_rel',
@@ -348,14 +345,12 @@ class QualityNC(models.Model):
     )
     investigation_done_date = fields.Date(string="Date de réalisation investigation", copy=False)
 
-    # Clôture investigation par RQ
     rq_close_investigation_approval = fields.Selection([
         ('yes', 'Oui - Clôturer investigation'),
         ('no', 'Non - Complément requis')
     ], string="Approbation clôture investigation (RQ)", copy=False, tracking=True)
     rq_investigation_rejection_reason = fields.Text(string="Justification retour investigation", copy=False)
 
-    # Actions liées
     action_ids = fields.One2many('quality.action', 'nc_id', string="Actions Curatives et Correctives")
     additional_action_ids = fields.Many2many(
         'quality.action',
@@ -377,20 +372,17 @@ class QualityNC(models.Model):
     pending_action_count = fields.Integer(string="Actions en cours", compute='_compute_action_counts')
     closed_action_count = fields.Integer(string="Actions clôturées", compute='_compute_action_counts')
 
-    # Clôture finale & Réouverture
     closing_date = fields.Date(string="Date de clôture finale", copy=False, tracking=True)
     reopen_count = fields.Integer(string="Nombre de réouvertures", default=0, copy=False)
     reopen_reason = fields.Text(string="Dernier motif de réouverture", copy=False, tracking=True)
     cancel_reason = fields.Text(string="Motif d'annulation", copy=False, tracking=True)
     cycle_ids = fields.One2many('quality.nc.cycle', 'nc_id', string="Historique des cycles de réouverture", readonly=True)
 
-    # Indicateurs KPI stockés pour reporting / tableaux croisés
     is_sla_respected = fields.Integer(string="SLA Inv. Respecté", compute='_compute_kpi_flags', store=True)
     is_sla_evaluable = fields.Integer(string="SLA Inv. Clôturé", compute='_compute_kpi_flags', store=True)
     is_first_pass_closed = fields.Integer(string="Clôturée 1er coup", compute='_compute_kpi_flags', store=True)
     is_closed_nc = fields.Integer(string="NC Clôturée", compute='_compute_kpi_flags', store=True)
 
-    # Droits d'accès dynamiques par rôle & statut (pilotage UI grisé/boutons)
     can_edit_declaration = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_edit_department = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_edit_scope = fields.Boolean(compute='_compute_user_permissions', store=False)
@@ -586,9 +578,6 @@ class QualityNC(models.Model):
             if inv_users:
                 inv_group.sudo().write({'users': [(4, uid) for uid in inv_users.ids]})
 
-    # ---------------------------------------------------------
-    # DROITS PAR ACTEUR & STATUT (VERROUILLAGE & GRISAGE UI)
-    # ---------------------------------------------------------
     _NC_DECLARATION_FIELDS = frozenset({
         'title', 'date_nc', 'x_detected_by_employee_id', 'department_id', 'description',
     })
@@ -975,9 +964,6 @@ class QualityNC(models.Model):
                         ))
         return super(QualityNC, self).unlink()
 
-    # ---------------------------------------------------------
-    # WORKFLOW ACTIONS
-    # ---------------------------------------------------------
     def action_submit(self):
         """Soumission de la NC par le déclarant -> passe à 'submitted'."""
         self._check_can_submit()
@@ -1207,9 +1193,6 @@ class QualityNC(models.Model):
         """Crée une Action Corrective (AC) directement rattachée à cette NC."""
         return self._prepare_action_open_form('corrective', self.root_causes)
 
-    # ---------------------------------------------------------
-    # HELPERS NOTIFICATIONS & AFFICHAGE GABARITS
-    # ---------------------------------------------------------
     def _get_severity_label(self):
         self.ensure_one()
         return dict(self._fields['severity'].selection).get(self.severity, '') or ''
@@ -1222,9 +1205,6 @@ class QualityNC(models.Model):
         self.ensure_one()
         return ', '.join(self.investigator_ids.mapped('name')) or self._get_effective_pilot_name()
 
-    # ---------------------------------------------------------
-    # NOTIFICATIONS AUTOMATIQUES & TODO IN-APP
-    # ---------------------------------------------------------
     def _notify_submission(self):
         rq_users = self._get_rq_users()
         for rec in self:
@@ -1321,9 +1301,6 @@ class QualityNC(models.Model):
                     to_users=pilot,
                 )
 
-    # ---------------------------------------------------------
-    # CRON SLA & ESCALADE
-    # ---------------------------------------------------------
     @api.model
     def _cron_check_sla_and_escalate(self):
         """Contrôle quotidien des SLA d'investigation : recalcul SLA, alerte J-X unique et escalade hiérarchique anti-doublon."""
@@ -1340,7 +1317,6 @@ class QualityNC(models.Model):
             pilot = nc._get_effective_pilot()
             investigators = nc.investigator_ids or pilot
 
-            # Alerte préventive J-X (déclenchée une seule fois par cycle/échéance)
             if 0 <= delta <= warning_days and not nc.sla_warning_sent:
                 nc.message_post(
                     body=_("ALERTE SLA (J-%s) : L'échéance d'investigation arrive à expiration dans %s jour(s) (%s).")
@@ -1358,7 +1334,6 @@ class QualityNC(models.Model):
                     )
                 nc.sudo().write({'sla_warning_sent': True})
 
-            # Dépassement SLA et escalade hiérarchique (1er jour + relance hebdomadaire pour éviter le spam)
             elif delta < 0:
                 if nc.last_sla_escalation_date and (today - nc.last_sla_escalation_date).days < 7:
                     continue

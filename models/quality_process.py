@@ -120,7 +120,6 @@ class QualityProcess(models.Model):
             proc = Process.with_context(active_test=False).search([('code', '=', code)], limit=1)
             default_pilot_id = pilot_map.get(pilot_login, False) if pilot_login else False
             if proc:
-                # Préserver les modifications faites par l'Administrateur système (ex: affectation du pilote S3)
                 update_vals = {}
                 if not proc.pilot_id and default_pilot_id:
                     update_vals['pilot_id'] = default_pilot_id
@@ -138,7 +137,6 @@ class QualityProcess(models.Model):
                     'active': True,
                 })
 
-        # Archiver les anciens processus génériques de démonstration PR-*
         old_procs = Process.search([('code', '=like', 'PR-%')])
         if old_procs:
             s4_proc = Process.search([('code', '=', 'S4')], limit=1)

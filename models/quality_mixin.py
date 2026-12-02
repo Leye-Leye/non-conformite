@@ -107,7 +107,6 @@ class QualityNotificationMixin(models.AbstractModel):
                 }
                 if todo_type:
                     vals['activity_type_id'] = todo_type.id
-                # Évite l'envoi de l'email standard Odoo (« assigned to you ») en double des gabarits DOQC
                 created |= self.env['mail.activity'].with_context(mail_activity_quick_update=True).sudo().create(vals)
         return created
 

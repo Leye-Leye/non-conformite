@@ -157,7 +157,6 @@ class QualityDelegation(models.Model):
                 ('res_model', 'in', ('quality.nc', 'quality.action'))
             ])
             if activities:
-                # Évite l'envoi de notifications génériques Odoo (« assigned to you ») lors du transfert ToDo
                 activities.with_context(mail_activity_quick_update=True).write({'user_id': rec.delegate_id.id})
                 rec.message_post(
                     body=_("%s activité(s) / ToDo qualité transférée(s) automatiquement à %s.")

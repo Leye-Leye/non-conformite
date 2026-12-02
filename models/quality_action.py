@@ -35,7 +35,6 @@ class QualityAction(models.Model):
     )
     title = fields.Char(string="Intitulé de l'action", required=True, tracking=True)
 
-    # Typologie & Origine
     action_type = fields.Selection([
         ('curative', 'Curative (Immédiate)'),
         ('corrective', 'Corrective (Causes racines)'),
@@ -62,7 +61,6 @@ class QualityAction(models.Model):
         help="Permet d'associer une action à plusieurs sources d'origine simultanément (CdC IV.1)."
     )
 
-    # Mentions spécifiques d'origine
     nc_id = fields.Many2one(
         'quality.nc',
         string="Référence NC principale",
@@ -97,7 +95,6 @@ class QualityAction(models.Model):
         help="Description claire et opérationnelle de l'action à mener."
     )
 
-    # Acteurs et Responsabilités
     initiator_id = fields.Many2one(
         'res.users',
         string="Initiateur de l'action",
@@ -122,7 +119,6 @@ class QualityAction(models.Model):
         help="Processus lié au responsable de l'action ou sélectionné."
     )
 
-    # Dates et Échéances
     date_create = fields.Date(
         string="Date de création",
         required=True,
@@ -138,7 +134,6 @@ class QualityAction(models.Model):
     date_completion = fields.Date(string="Date de réalisation effective", copy=False, tracking=True)
     date_closed = fields.Date(string="Date de clôture RQ", copy=False, tracking=True)
 
-    # Statuts de l'action
     state = fields.Selection([
         ('draft', 'Brouillon'),
         ('waiting_approval', 'En attente d’approbation'),
@@ -156,7 +151,6 @@ class QualityAction(models.Model):
         help="Motif exprimé par le responsable en cas de contestation de l'échéance ou du contenu."
     )
 
-    # Preuves de réalisation
     proof_attachment_ids = fields.Many2many(
         'ir.attachment',
         'quality_action_attachment_rel',
@@ -167,14 +161,12 @@ class QualityAction(models.Model):
     )
     proof_description = fields.Text(string="Compte-rendu de réalisation")
 
-    # Clôture par le RQ
     rq_confirmation = fields.Selection([
         ('yes', 'Oui - Clôture validée'),
         ('no', 'Non - Rejeté avec motif')
     ], string="Validation Clôture RQ", copy=False, tracking=True)
     rq_rejection_notes = fields.Text(string="Motif de refus clôture RQ", copy=False, tracking=True)
 
-    # Indicateurs SLA
     sla_state = fields.Selection([
         ('ontime', 'Dans les temps'),
         ('warning', 'Échéance proche (J-X)'),
@@ -185,12 +177,10 @@ class QualityAction(models.Model):
     sla_warning_sent = fields.Boolean(string="Alerte préventive J-X envoyée", default=False, copy=False)
     last_sla_escalation_date = fields.Date(string="Dernière escalade SLA", copy=False)
 
-    # KPI stockés pour reporting
     is_sla_respected = fields.Integer(string="SLA Action Respecté", compute='_compute_kpi_flags', store=True)
     is_sla_evaluable = fields.Integer(string="SLA Action Évaluable", compute='_compute_kpi_flags', store=True)
     is_closed_action = fields.Integer(string="Action Clôturée", compute='_compute_kpi_flags', store=True)
 
-    # Droits d'édition et d'action UI par rôle et par statut
     can_edit_setup = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_edit_deadline = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_edit_proofs = fields.Boolean(compute='_compute_user_permissions', store=False)
@@ -500,9 +490,6 @@ class QualityAction(models.Model):
                     "Seul l'initiateur, le pilote de processus ou le RQ peut annuler l'action '%s' (si non clôturée)."
                 ) % rec.name)
 
-    # ---------------------------------------------------------
-    # WORKFLOW ACTIONS
-    # ---------------------------------------------------------
     def _check_forbidden_nc_origin(self, vals):
         """Interdit de créer/lier une action sur une NC lorsque ouverte depuis « Mes Actions à Réaliser »."""
         if self.env.su or self.env.context.get('_quality_workflow_transition') or not self.env.context.get('forbid_nc_origin'):
@@ -723,9 +710,6 @@ class QualityAction(models.Model):
                 if nc.state == 'investigation_closed' and nc.action_count > 0 and nc.pending_action_count == 0:
                     nc.action_close_nc()
 
-    # ---------------------------------------------------------
-    # HELPERS NOTIFICATIONS & AFFICHAGE GABARITS
-    # ---------------------------------------------------------
     def _get_action_type_label(self):
         self.ensure_one()
         return dict(self._fields['action_type'].selection).get(self.action_type, '') or ''
@@ -757,9 +741,6 @@ class QualityAction(models.Model):
             summary = f"{summary} + {', '.join(extra_labels)}"
         return summary
 
-    # ---------------------------------------------------------
-    # NOTIFICATIONS AUTOMATIQUES & TODO IN-APP
-    # ---------------------------------------------------------
     def _notify_action_proposed(self):
         rq_users = self._get_rq_users()
         for rec in self:
@@ -865,9 +846,6 @@ class QualityAction(models.Model):
                     to_users=pilot,
                 )
 
-    # ---------------------------------------------------------
-    # CRON SLA & ESCALADE
-    # ---------------------------------------------------------
     @api.model
     def _cron_check_action_sla_and_escalate(self):
         """Contrôle quotidien des échéances Actions : recalcul SLA, alerte J-X unique et escalade anti-doublon."""
@@ -884,7 +862,6 @@ class QualityAction(models.Model):
             resp = act._get_effective_responsible()
             pilot = act._get_effective_process_pilot()
 
-            # Alerte J-X unique
             if 0 <= delta <= warning_days and not act.sla_warning_sent:
                 act.message_post(
                     body=_("RAPPEL ÉCHÉANCE ACTION (J-%s) : L'échéance limite arrive à expiration dans %s jour(s) (%s).")
@@ -902,7 +879,6 @@ class QualityAction(models.Model):
                     )
                 act.sudo().write({'sla_warning_sent': True})
 
-            # Dépassement d'échéance et escalade (1er jour + relance hebdomadaire anti-spam)
             elif delta < 0:
                 if act.last_sla_escalation_date and (today - act.last_sla_escalation_date).days < 7:
                     continue

@@ -16,7 +16,6 @@ class ResUsers(models.Model):
         string="Processus IQM pilotés"
     )
 
-    # Champs Organigramme & RH (Synchronisés avec hr.employee pour les escalades N+1 SLA)
     quality_department_id = fields.Many2one(
         'hr.department',
         string="Direction / Service",
@@ -41,7 +40,6 @@ class ResUsers(models.Model):
         store=False
     )
 
-    # Les 6 Rôles Officiels de la DOQC (+ Direction)
     role_declarant = fields.Boolean(
         string="Déclarant",
         compute='_compute_quality_roles',
@@ -289,7 +287,6 @@ class ResUsers(models.Model):
         group_admin = self.env.ref('neurotech_quality.group_quality_admin', raise_if_not_found=False)
         base_system = self.env.ref('base.group_system', raise_if_not_found=False)
 
-        # S'assurer que base.group_system n'implique pas group_quality_manager (séparation stricte RQ / Admin Système)
         if base_system and group_manager and group_manager in base_system.implied_ids:
             base_system.sudo().write({'implied_ids': [(3, group_manager.id)]})
 
@@ -299,7 +296,6 @@ class ResUsers(models.Model):
             if en_users:
                 en_users.sudo().write({'lang': fr_lang})
 
-        # 1. Création et affectation de Moussoukhoro Massoun Sidibe comme Responsable Qualité (RQ)
         if group_manager:
             rq_grp_ids = [g.id for g in (base_internal, group_user, group_manager) if g]
             self._ensure_quality_system_user(
@@ -309,7 +305,6 @@ class ResUsers(models.Model):
                 rq_grp_ids,
             )
 
-        # 2. Création et affectation de Serigne Ahmadou Niang comme Administrateur système
         if group_admin:
             hr_mgr = self.env.ref('hr.group_hr_manager', raise_if_not_found=False)
             grp_ids = [g.id for g in (base_internal, base_system, hr_mgr, group_user, group_admin) if g]

@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="0">
-        <!-- Synchronisation automatique des Processus IQM NEUROTECH et de leurs Pilotes -->
         <function model="quality.process" name="_init_neurotech_iqm_processes"/>
     </data>
 
     <data noupdate="1">
-        <!-- Référentiel initial des Catégories de Causes Récurrentes (DOQC) -->
         <record id="cause_category_method" model="quality.cause.category">
             <field name="name">Méthode / Procédure</field>
             <field name="code">METH</field>
@@ -48,7 +46,6 @@
             <field name="sequence">99</field>
         </record>
 
-        <!-- Référentiel des 6 Origines d'Actions Qualité (multi-sélection) -->
         <record id="action_origin_nc" model="quality.action.origin">
             <field name="name">Non-Conformité</field>
             <field name="code">nc</field>

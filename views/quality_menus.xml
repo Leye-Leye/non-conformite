@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Menu Racine Qualité DOQC -->
     <menuitem id="menu_quality_root"
               name="Qualité (DOQC)"
               sequence="45"
               web_icon="neurotech_quality,static/description/icon.png"
               groups="neurotech_quality.group_quality_user"/>
 
-    <!-- Section 1 : Non-Conformités -->
     <menuitem id="menu_quality_nc_main"
               name="Non-Conformités"
               parent="menu_quality_root"
@@ -59,7 +57,6 @@
               action="action_quality_nc_overdue"
               sequence="40"/>
 
-    <!-- Section 2 : Actions Qualité -->
     <menuitem id="menu_quality_action_main"
               name="Actions Qualité"
               parent="menu_quality_root"
@@ -135,7 +132,6 @@
               action="action_quality_action_overdue"
               sequence="30"/>
 
-    <!-- Section 3 : Tableaux de Bord & Reporting -->
     <menuitem id="menu_quality_reporting_main"
               name="Reporting &amp; Tableaux de Bord"
               parent="menu_quality_root"
@@ -178,7 +174,6 @@
               action="action_quality_archive_wizard"
               sequence="40"/>
 
-    <!-- Section 4 : Paramétrage & Configuration (Administrateur Système) -->
     <menuitem id="menu_quality_config_main"
               name="Configuration"
               parent="menu_quality_root"

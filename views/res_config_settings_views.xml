@@ -81,7 +81,6 @@
         </field>
     </record>
 
-    <!-- Action Configuration Qualité -->
     <record id="action_quality_config_settings" model="ir.actions.act_window">
         <field name="name">Paramètres &amp; Délais SLA</field>
         <field name="res_model">res.config.settings</field>

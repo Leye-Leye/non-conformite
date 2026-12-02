@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Vue Arborescence Processus -->
     <record id="view_quality_process_tree" model="ir.ui.view">
         <field name="name">quality.process.list</field>
         <field name="model">quality.process</field>
@@ -22,7 +21,6 @@
         </field>
     </record>
 
-    <!-- Vue Formulaire Processus -->
     <record id="view_quality_process_form" model="ir.ui.view">
         <field name="name">quality.process.form</field>
         <field name="model">quality.process</field>
@@ -65,7 +63,6 @@
         </field>
     </record>
 
-    <!-- Vue Recherche Processus -->
     <record id="view_quality_process_search" model="ir.ui.view">
         <field name="name">quality.process.search</field>
         <field name="model">quality.process</field>
@@ -85,7 +82,6 @@
         </field>
     </record>
 
-    <!-- Action Fenêtre Processus -->
     <record id="action_quality_process" model="ir.actions.act_window">
         <field name="name">Processus IQM</field>
         <field name="res_model">quality.process</field>
