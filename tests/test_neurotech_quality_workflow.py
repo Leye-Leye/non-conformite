@@ -4,13 +4,14 @@ import io
 import json
 import zipfile
 from datetime import timedelta
+from urllib.parse import quote
 
 from lxml import etree
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, HttpCase, TransactionCase, tagged
-from odoo.tools.safe_eval import safe_eval
+from odoo.tools.safe_eval import safe_eval, time
 
 
 @tagged('post_install', '-at_install', 'neurotech_quality')
@@ -1308,4 +1309,23 @@ class TestNeurotechQualityAssetsAndContent(HttpCase):
             'res_id': 0,
         })
         self.assertTrue(pending_att.with_user(pilot).unlink())
+
+        report_specs = [
+            ('neurotech_quality.action_report_quality_nc', nc, 'Fiche_NC_'),
+            ('neurotech_quality.action_report_quality_nc_list', nc, 'Liste_NC_DOQC_'),
+            ('neurotech_quality.action_report_quality_action', action_rec, 'Fiche_Action_'),
+            ('neurotech_quality.action_report_quality_action_list', action_rec, 'Liste_Actions_DOQC_'),
+        ]
+        for xmlid, rec, expected_prefix in report_specs:
+            report = self.env.ref(xmlid)
+            evaluated_name = safe_eval(report.print_report_name, {'object': rec, 'time': time})
+            self.assertTrue(evaluated_name.startswith(expected_prefix), f"{xmlid}: {evaluated_name}")
+            payload = json.dumps([f'/report/pdf/{report.report_name}/{rec.id}', 'qweb-pdf'])
+            resp_dl = self.url_open(f'/report/download?data={quote(payload)}')
+            self.assertEqual(resp_dl.status_code, 200, f"Échec /report/download pour {xmlid}")
+            self.assertIn('application/pdf', resp_dl.headers.get('Content-Type', ''))
+            self.assertIn(expected_prefix, resp_dl.headers.get('Content-Disposition', ''))
+            resp_html = self.url_open(f'/report/html/{report.report_name}/{rec.id}')
+            self.assertEqual(resp_html.status_code, 200, f"Échec rendu QWeb HTML pour {xmlid}")
+            self.assertIn(rec.name, resp_html.content.decode('utf-8'))
 

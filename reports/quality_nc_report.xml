@@ -224,7 +224,7 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">neurotech_quality.report_quality_nc_list_template</field>
         <field name="report_file">neurotech_quality.report_quality_nc_list_template</field>
-        <field name="print_report_name">'Liste_NC_DOQC_' + context_timestamp(datetime.datetime.now()).strftime('%Y%m%d')</field>
+        <field name="print_report_name">'Liste_NC_DOQC_' + time.strftime('%Y%m%d')</field>
         <field name="binding_model_id" ref="model_quality_nc"/>
         <field name="binding_type">report</field>
     </record>
