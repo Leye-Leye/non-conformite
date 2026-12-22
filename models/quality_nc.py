@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import re
+import unicodedata
 from datetime import timedelta
 from odoo import models, fields, api, _
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -378,6 +380,50 @@ class QualityNC(models.Model):
     cancel_reason = fields.Text(string="Motif d'annulation", copy=False, tracking=True)
     cycle_ids = fields.One2many('quality.nc.cycle', 'nc_id', string="Historique des cycles de réouverture", readonly=True)
 
+    duplicate_of_id = fields.Many2one(
+        'quality.nc',
+        string="Doublon de la NC",
+        tracking=True,
+        copy=False,
+        ondelete='restrict',
+        help="Fiche de non-conformité principale dont celle-ci constitue un doublon.",
+    )
+    duplicate_of_ref = fields.Char(
+        string="Référence NC principale",
+        compute='_compute_duplicate_fields',
+        store=True,
+        copy=False,
+    )
+    is_duplicate = fields.Boolean(
+        string="Est un doublon",
+        compute='_compute_duplicate_fields',
+        store=True,
+        index=True,
+        copy=False,
+        help="Exclut automatiquement cette fiche doublon des indicateurs KPI et statistiques.",
+    )
+    duplicate_child_ids = fields.One2many(
+        'quality.nc',
+        'duplicate_of_id',
+        string="Doublons rattachés",
+        readonly=True,
+    )
+    duplicate_count = fields.Integer(
+        string="Nb doublons",
+        compute='_compute_duplicate_count',
+    )
+    potential_duplicate_warning = fields.Text(
+        string="Alerte doublon potentiel",
+        compute='_compute_potential_duplicate_warning',
+        store=False,
+    )
+    similar_nc_ids = fields.Many2many(
+        'quality.nc',
+        string="Fiches potentiellement similaires",
+        compute='_compute_potential_duplicate_warning',
+        store=False,
+    )
+
     is_sla_respected = fields.Integer(string="SLA Inv. Respecté", compute='_compute_kpi_flags', store=True)
     is_sla_evaluable = fields.Integer(string="SLA Inv. Clôturé", compute='_compute_kpi_flags', store=True)
     is_first_pass_closed = fields.Integer(string="Clôturée 1er coup", compute='_compute_kpi_flags', store=True)
@@ -401,6 +447,7 @@ class QualityNC(models.Model):
     can_submit_nc = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_submit_additional_info = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_rq_evaluate = fields.Boolean(compute='_compute_user_permissions', store=False)
+    can_mark_duplicate = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_assign_investigation_btn = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_complete_investigation_btn = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_rq_close_investigation = fields.Boolean(compute='_compute_user_permissions', store=False)
@@ -414,6 +461,141 @@ class QualityNC(models.Model):
     _sql_constraints = [
         ('name_unique', 'unique(name)', "La référence de la non-conformité doit être unique !")
     ]
+
+    _SIMILARITY_STOPWORDS = frozenset({
+        'les', 'des', 'une', 'dans', 'pour', 'avec', 'sur', 'par', 'que', 'qui',
+        'est', 'pas', 'non', 'sans', 'sous', 'vers', 'chez', 'aux', 'son', 'ses',
+        'cette', 'cet', 'ces', 'tout', 'tous', 'toute', 'toutes', 'plus', 'tres',
+        'afin', 'suite', 'lors', 'entre', 'dont', 'mais', 'donc', 'elle', 'ils',
+        'elles', 'nous', 'vous', 'leur', 'leurs', 'meme', 'etre', 'avoir', 'fait',
+        'fiche', 'conformite',
+    })
+
+    @staticmethod
+    def _extract_similarity_tokens(text):
+        """Normalise un texte et extrait ses mots-clés significatifs hors mots vides."""
+        if not text:
+            return set()
+        normalized = unicodedata.normalize('NFD', text.lower())
+        ascii_text = ''.join(ch for ch in normalized if unicodedata.category(ch) != 'Mn')
+        words = re.findall(r'[a-z0-9]{3,}', ascii_text)
+        return {w for w in words if w not in QualityNC._SIMILARITY_STOPWORDS}
+
+    @api.depends('duplicate_of_id', 'duplicate_of_id.name')
+    def _compute_duplicate_fields(self):
+        for rec in self:
+            master = rec.sudo().duplicate_of_id
+            rec.is_duplicate = bool(master)
+            rec.duplicate_of_ref = master.name if master else False
+
+    @api.depends('duplicate_child_ids')
+    def _compute_duplicate_count(self):
+        for rec in self:
+            rec.duplicate_count = len(rec.sudo().duplicate_child_ids)
+
+    def _find_similar_nc_candidates(self, limit=5):
+        """Recherche en sudo() les fiches récentes potentiellement redondantes sur le même processus."""
+        self.ensure_one()
+        if not self.process_id or not self.title:
+            return self.env['quality.nc']
+        query_tokens = self._extract_similarity_tokens(self.title)
+        if not query_tokens:
+            return self.env['quality.nc']
+
+        ref_date = self.date_nc or fields.Date.context_today(self)
+        date_min = ref_date - timedelta(days=30)
+        date_max = ref_date + timedelta(days=30)
+
+        exclude_id = self._origin.id if isinstance(self._origin.id, int) else (self.id if isinstance(self.id, int) else False)
+        domain = [
+            ('process_id', '=', self.process_id.id),
+            ('state', 'not in', ('draft', 'rejected', 'cancel')),
+            ('is_duplicate', '=', False),
+            ('date_nc', '>=', date_min),
+            ('date_nc', '<=', date_max),
+        ]
+        if exclude_id:
+            domain.append(('id', '!=', exclude_id))
+
+        candidates = self.env['quality.nc'].sudo().search(domain, order='date_nc desc, id desc', limit=100)
+        scored = []
+        for cand in candidates:
+            cand_tokens = self._extract_similarity_tokens(cand.title)
+            if not cand_tokens:
+                continue
+            shared = query_tokens & cand_tokens
+            if not shared:
+                continue
+            union_size = len(query_tokens | cand_tokens) or 1
+            jaccard = len(shared) / union_size
+            is_match = len(shared) >= 2 or (len(shared) == 1 and min(len(query_tokens), len(cand_tokens)) <= 2 and jaccard >= 0.34)
+            if not is_match:
+                continue
+            day_diff = abs((ref_date - (cand.date_nc or ref_date)).days)
+            scored.append((len(shared), jaccard, -day_diff, cand.id))
+
+        scored.sort(reverse=True)
+        return self.env['quality.nc'].sudo().browse([item[3] for item in scored[:limit]])
+
+    @api.depends('title', 'process_id', 'date_nc', 'state', 'is_duplicate')
+    def _compute_potential_duplicate_warning(self):
+        state_labels = dict(self._fields['state'].selection)
+        is_rq = self.env.user.is_effective_quality_manager()
+        for rec in self:
+            if rec.is_duplicate or (rec.state or 'draft') not in ('draft', 'additional_info', 'submitted'):
+                rec.potential_duplicate_warning = False
+                rec.similar_nc_ids = [(5, 0, 0)]
+                continue
+            matches = rec._find_similar_nc_candidates(limit=5)
+            if not matches:
+                rec.potential_duplicate_warning = False
+                rec.similar_nc_ids = [(5, 0, 0)]
+                continue
+            summary_items = []
+            for m in matches:
+                summary_items.append(
+                    _("%s (du %s — %s)") % (
+                        m.name,
+                        rec._format_date_fr(m.date_nc),
+                        state_labels.get(m.state, m.state),
+                    )
+                )
+            refs_summary = ", ".join(summary_items)
+            if is_rq:
+                rec.similar_nc_ids = [(6, 0, matches.ids)]
+                rec.potential_duplicate_warning = _(
+                    "%d fiche(s) potentiellement similaire(s) sur ce processus : %s. "
+                    "Vérifiez s'il s'agit d'un doublon à classer avant validation."
+                ) % (len(matches), refs_summary)
+            else:
+                rec.similar_nc_ids = [(5, 0, 0)]
+                rec.potential_duplicate_warning = _(
+                    "%d fiche(s) potentiellement similaire(s) existe(nt) déjà sur ce processus (30 derniers jours) : %s. "
+                    "S'il s'agit du même incident, évitez un doublon (annulez ce brouillon ou signalez-le). "
+                    "S'il s'agit d'une nouvelle occurrence (récurrence), vous pouvez poursuivre votre déclaration."
+                ) % (len(matches), refs_summary)
+
+    @api.onchange('title', 'process_id', 'date_nc')
+    def _onchange_check_potential_duplicates(self):
+        self._compute_potential_duplicate_warning()
+
+    @api.constrains('duplicate_of_id')
+    def _check_duplicate_of_id(self):
+        for rec in self:
+            master = rec.sudo().duplicate_of_id
+            if not master:
+                continue
+            if master.id == rec.id:
+                raise ValidationError(_("Une fiche de non-conformité ne peut pas être marquée comme doublon d'elle-même."))
+            if master.duplicate_of_id:
+                raise ValidationError(_("Impossible de chaîner un doublon sur une autre fiche déjà classée comme doublon (%s).") % master.name)
+            if master.state in ('draft', 'rejected', 'cancel'):
+                raise ValidationError(_("La fiche principale (%s) doit être une non-conformité active ou clôturée.") % master.name)
+            active_actions = rec._get_all_linked_actions().filtered(lambda a: a.state != 'cancel')
+            if active_actions:
+                raise ValidationError(_(
+                    "Impossible de classer %s en doublon tant qu'elle comporte des actions actives (%s)."
+                ) % (rec.name, ", ".join(active_actions.mapped('name'))))
 
     @api.constrains('date_nc')
     def _check_date_nc(self):
@@ -539,7 +721,7 @@ class QualityNC(models.Model):
         today = fields.Date.context_today(self)
         warning_days = self._get_sla_warning_days()
         for rec in self:
-            if not rec.investigation_deadline or rec.state in ('rejected', 'cancel'):
+            if rec.is_duplicate or not rec.investigation_deadline or rec.state in ('rejected', 'cancel'):
                 rec.sla_state = 'ontime'
                 continue
 
@@ -555,9 +737,15 @@ class QualityNC(models.Model):
                 else:
                     rec.sla_state = 'ontime'
 
-    @api.depends('sla_state', 'state', 'reopen_count')
+    @api.depends('sla_state', 'state', 'reopen_count', 'is_duplicate')
     def _compute_kpi_flags(self):
         for rec in self:
+            if rec.is_duplicate:
+                rec.is_sla_respected = 0
+                rec.is_sla_evaluable = 0
+                rec.is_closed_nc = 0
+                rec.is_first_pass_closed = 0
+                continue
             rec.is_sla_respected = 1 if rec.sla_state == 'respected' else 0
             rec.is_sla_evaluable = 1 if rec.sla_state in ('respected', 'breached') else 0
             rec.is_closed_nc = 1 if rec.state == 'closed' else 0
@@ -597,7 +785,7 @@ class QualityNC(models.Model):
         'sla_warning_sent', 'last_sla_escalation_date', 'is_investigation_done',
         'investigation_done_date', 'rq_close_investigation_approval',
         'rq_investigation_rejection_reason', 'closing_date', 'reopen_count',
-        'reopen_reason', 'cancel_reason',
+        'reopen_reason', 'cancel_reason', 'duplicate_of_id', 'duplicate_of_ref', 'is_duplicate',
     })
 
     def _get_actor_flags(self, delegator_ids=None, is_rq=None):
@@ -683,6 +871,7 @@ class QualityNC(models.Model):
             rec.can_submit_nc = st == 'draft' and (is_decl or is_rq_draft)
             rec.can_submit_additional_info = can_reply
             rec.can_rq_evaluate = st == 'submitted' and is_rq
+            rec.can_mark_duplicate = bool(is_rq and st in ('submitted', 'additional_info', 'in_investigation'))
             rec.can_assign_investigation_btn = can_assign
             rec.can_complete_investigation_btn = can_inv
             rec.can_rq_close_investigation = st == 'investigation_closed' and is_rq and rec.rq_close_investigation_approval != 'yes'
@@ -698,7 +887,7 @@ class QualityNC(models.Model):
             rec.can_modify_current_phase = any((
                 can_decl, can_scope, can_sev, can_att, can_reply,
                 can_cur, can_assign, can_dl, can_inv, can_act,
-                rec.can_rq_evaluate, rec.can_rq_close_investigation, rec.can_rq_close_nc,
+                rec.can_rq_evaluate, rec.can_mark_duplicate, rec.can_rq_close_investigation, rec.can_rq_close_nc,
             ))
 
             if st in ('closed', 'rejected', 'cancel'):
@@ -1148,6 +1337,18 @@ class QualityNC(models.Model):
             }
         }
 
+    def _check_can_mark_duplicate(self):
+        for rec in self:
+            if rec.state not in ('submitted', 'additional_info', 'in_investigation'):
+                raise UserError(_("Le classement en doublon n'est possible qu'avant la clôture de l'investigation."))
+            if not self.env.su and not self.env.user.is_effective_quality_manager():
+                raise AccessError(_("Action réservée exclusivement au Responsable Qualité (RQ)."))
+            active_actions = rec._get_all_linked_actions().filtered(lambda a: a.state != 'cancel')
+            if active_actions:
+                raise UserError(_(
+                    "Impossible de classer cette NC en doublon tant qu'elle comporte des actions actives (%s)."
+                ) % ", ".join(active_actions.mapped('name')))
+
     def action_cancel(self):
         """Annulation de la NC avec motif obligatoire."""
         self.ensure_one()
@@ -1162,6 +1363,27 @@ class QualityNC(models.Model):
                 'default_nc_id': self.id,
                 'default_wizard_type': 'cancel'
             }
+        }
+
+    def action_mark_duplicate(self):
+        """Ouvre l'assistant permettant au RQ de classer cette fiche comme doublon d'une NC principale."""
+        self.ensure_one()
+        self._check_can_mark_duplicate()
+        candidates = self._find_similar_nc_candidates(limit=1)
+        ctx = {
+            'default_nc_id': self.id,
+            'default_wizard_type': 'duplicate',
+        }
+        if candidates:
+            ctx['default_duplicate_of_id'] = candidates[0].id
+            ctx['default_reason'] = _("Doublon confirmé de la fiche %s portant sur le même incident.") % candidates[0].name
+        return {
+            'name': _("Classer comme Doublon"),
+            'type': 'ir.actions.act_window',
+            'res_model': 'quality.nc.rejection.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': ctx,
         }
 
     def _prepare_action_open_form(self, action_type, default_description=''):

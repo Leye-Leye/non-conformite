@@ -21,6 +21,8 @@
                 <field name="investigation_deadline"/>
                 <field name="sla_state" widget="badge" decoration-danger="sla_state in ('overdue', 'breached')" decoration-warning="sla_state == 'warning'" decoration-success="sla_state in ('ontime', 'respected')"/>
                 <field name="action_count" string="Actions"/>
+                <field name="is_duplicate" column_invisible="1"/>
+                <field name="duplicate_of_ref" string="Doublon de" optional="show"/>
                 <field name="state" widget="badge" decoration-primary="state == 'in_investigation'" decoration-info="state == 'submitted'" decoration-warning="state == 'additional_info'" decoration-success="state in ('investigation_closed', 'closed')"/>
             </list>
         </field>
@@ -38,6 +40,7 @@
                     <button name="action_rq_accept" string="Accepter la NC (En investigation)" type="object" class="btn-success" invisible="not can_rq_evaluate"/>
                     <button name="action_rq_request_info" string="Demander un Complément" type="object" class="btn-warning" invisible="not can_rq_evaluate"/>
                     <button name="action_rq_reject" string="Refuser la NC" type="object" class="btn-danger" invisible="not can_rq_evaluate"/>
+                    <button name="action_mark_duplicate" string="Marquer comme Doublon" type="object" class="btn-outline-danger" invisible="not can_mark_duplicate"/>
 
                     <button name="action_assign_investigation" string="Affecter Investigation" type="object" class="btn-secondary" invisible="not can_assign_investigation_btn"/>
                     <button name="action_complete_investigation" string="Valider &amp; Clôturer Investigation" type="object" class="btn-primary" invisible="not can_complete_investigation_btn"/>
@@ -67,6 +70,8 @@
                     <field name="can_submit_nc" invisible="1"/>
                     <field name="can_submit_additional_info" invisible="1"/>
                     <field name="can_rq_evaluate" invisible="1"/>
+                    <field name="can_mark_duplicate" invisible="1"/>
+                    <field name="is_duplicate" invisible="1"/>
                     <field name="can_assign_investigation_btn" invisible="1"/>
                     <field name="can_complete_investigation_btn" invisible="1"/>
                     <field name="can_rq_close_investigation" invisible="1"/>
@@ -93,6 +98,15 @@
                     </div>
                     <div class="alert alert-info" role="alert" invisible="reopen_count == 0">
                         <strong>Information :</strong> Cette fiche a fait l'objet de <strong><field name="reopen_count" readonly="1"/></strong> réouverture(s). Dernier motif : <field name="reopen_reason" readonly="1"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not potential_duplicate_warning or state not in ('draft', 'submitted', 'additional_info') or is_duplicate">
+                        <field name="potential_duplicate_warning" readonly="1" nolabel="1" style="white-space: pre-line;"/>
+                    </div>
+                    <div class="alert alert-secondary" role="alert" invisible="not is_duplicate">
+                        <strong><i class="fa fa-clone me-1"/> Fiche classée comme doublon :</strong>
+                        Rattachée à la non-conformité principale
+                        <strong class="ms-1"><field name="duplicate_of_ref" readonly="1" class="d-inline"/></strong>
+                        (exclue des indicateurs qualité et des statistiques SLA).
                     </div>
 
                     <div class="oe_title">
@@ -248,8 +262,33 @@
                                     <field name="reopen_reason" readonly="1" invisible="not reopen_reason"/>
                                 </group>
                                 <group string="Annulation">
+                                    <field name="is_duplicate" readonly="1" invisible="not is_duplicate"/>
+                                    <field name="duplicate_of_ref" readonly="1" invisible="not is_duplicate"/>
+                                    <field name="duplicate_of_id" readonly="1" groups="neurotech_quality.group_quality_manager" invisible="not duplicate_of_id"/>
                                     <field name="cancel_reason" readonly="1" invisible="not cancel_reason"/>
                                 </group>
+                            </group>
+                            <group string="Similarités détectées (Réservé RQ)" groups="neurotech_quality.group_quality_manager" invisible="not similar_nc_ids">
+                                <field name="similar_nc_ids" nolabel="1" colspan="2" readonly="1">
+                                    <list string="NC potentiellement similaires">
+                                        <field name="name"/>
+                                        <field name="title"/>
+                                        <field name="user_id" widget="many2one_avatar_user"/>
+                                        <field name="date_nc"/>
+                                        <field name="state" widget="badge"/>
+                                    </list>
+                                </field>
+                            </group>
+                            <group string="Doublons rattachés à cette NC (Réservé RQ)" groups="neurotech_quality.group_quality_manager" invisible="not duplicate_child_ids">
+                                <field name="duplicate_child_ids" nolabel="1" colspan="2" readonly="1">
+                                    <list string="Fiches doublons">
+                                        <field name="name"/>
+                                        <field name="user_id" widget="many2one_avatar_user"/>
+                                        <field name="date_nc"/>
+                                        <field name="cancel_reason"/>
+                                        <field name="state" widget="badge"/>
+                                    </list>
+                                </field>
                             </group>
                             <group string="Journal des Cycles de Réouverture" invisible="not cycle_ids">
                                 <field name="cycle_ids" nolabel="1" colspan="2" readonly="1">
@@ -323,6 +362,7 @@
                 <field name="x_detected_by_employee_id" string="Personne ayant détecté la NC"/>
                 <field name="investigator_ids"/>
                 <field name="cause_category_id"/>
+                <field name="duplicate_of_ref" string="Doublon de"/>
                 
                 <filter string="Mes Déclarations" name="my_declarations" domain="[('user_id', '=', uid)]"/>
                 <filter string="Mes Investigations" name="my_investigations" domain="[('investigator_ids', 'in', [uid]), ('state', 'not in', ('closed', 'rejected', 'cancel'))]"/>
@@ -342,6 +382,9 @@
                 <filter string="Clôturées" name="closed" domain="[('state', '=', 'closed')]"/>
                 <filter string="Refusées / Annulées" name="rejected_or_cancel" domain="[('state', 'in', ('rejected', 'cancel'))]"/>
                 <filter string="Réouvertes" name="reopened" domain="[('reopen_count', '>', 0)]"/>
+                <separator/>
+                <filter string="Hors doublons" name="exclude_duplicates" domain="[('is_duplicate', '=', False)]"/>
+                <filter string="Doublons uniquement" name="duplicates_only" domain="[('is_duplicate', '=', True)]"/>
 
                 <group expand="0" string="Regrouper par">
                     <filter string="Processus" name="group_process" context="{'group_by': 'process_id'}"/>

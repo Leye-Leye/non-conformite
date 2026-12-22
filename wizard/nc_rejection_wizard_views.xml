@@ -9,6 +9,10 @@
                     <group>
                         <field name="nc_id" readonly="1" options="{'no_open': True}"/>
                         <field name="wizard_type" invisible="1"/>
+                        <field name="duplicate_of_id"
+                               invisible="wizard_type != 'duplicate'"
+                               required="wizard_type == 'duplicate'"
+                               options="{'no_create': True, 'no_edit': True}"/>
                         <field name="reason" placeholder="Exprimez clairement le motif (obligatoire)..." widget="text"/>
                     </group>
                 </sheet>

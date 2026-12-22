@@ -39,7 +39,7 @@
                                         class="btn-link"/>
                             </div>
                         </setting>
-                        <setting id="admin_mail_templates_setting" string="Modèles de Courrier (Notifications Email)" help="Personnaliser l'objet, les destinataires et le contenu HTML des 35 modèles de courrier automatiques.">
+                        <setting id="admin_mail_templates_setting" string="Modèles de Courrier (Notifications Email)" help="Personnaliser l'objet, les destinataires et le contenu HTML des 36 modèles de courrier automatiques.">
                             <div class="mt8">
                                 <button name="%(neurotech_quality.action_quality_admin_mail_templates)d"
                                         icon="fa-envelope"

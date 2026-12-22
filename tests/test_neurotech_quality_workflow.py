@@ -1171,6 +1171,204 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         with self.assertRaises(AccessError):
             nc_dept.with_user(self.user_other).write({'title': 'Édition interdite pour resp. action'})
 
+    def test_10_duplicate_detection_anonymity_and_kpi_exclusion(self):
+        today = fields.Date.context_today(self.env.user)
+        proc_dup = self.env['quality.process'].create({
+            'name': 'Processus Dédoublonnage Test',
+            'code': 'DUP-01',
+            'process_type': 'realization',
+            'pilot_id': self.user_pilot.id,
+        })
+        proc_other = self.env['quality.process'].create({
+            'name': 'Processus Distinct Test',
+            'code': 'DUP-02',
+            'process_type': 'support',
+            'pilot_id': self.user_pilot.id,
+        })
+        emp_other = self.env['hr.employee'].create({
+            'name': 'Collaborateur Doublon Test',
+            'work_email': 'other@neurotech.sn',
+            'user_id': self.user_other.id,
+        })
+
+        nc_master = self.env['quality.nc'].with_user(self.user_decl).create({
+            'title': 'Panne climatisation salle serveurs principale',
+            'process_id': proc_dup.id,
+            'description': '<p>Donnée confidentielle maître alpha-99</p>',
+            'date_nc': today,
+            'x_detected_by_employee_id': self.emp_decl.id,
+        })
+        nc_master.action_submit()
+
+        self.assertFalse(self.env['quality.nc'].with_user(self.user_other).search([('id', '=', nc_master.id)]))
+
+        f_draft = Form(self.env['quality.nc'].with_user(self.user_other))
+        f_draft.process_id = proc_dup
+        f_draft.date_nc = today
+        f_draft.title = 'Climatisation salle serveurs en panne'
+        f_draft.x_detected_by_employee_id = emp_other
+        f_draft.description = '<p>Deuxième signalement du même incident</p>'
+        self.assertTrue(f_draft.potential_duplicate_warning)
+        self.assertIn(nc_master.name, f_draft.potential_duplicate_warning)
+        self.assertNotIn(nc_master.title, f_draft.potential_duplicate_warning)
+        self.assertNotIn(self.user_decl.name, f_draft.potential_duplicate_warning)
+        self.assertNotIn('alpha-99', f_draft.potential_duplicate_warning)
+        nc_dup = f_draft.save()
+
+        self.assertFalse(nc_dup.with_user(self.user_other).similar_nc_ids)
+        nc_dup.with_user(self.user_other).action_submit()
+
+        f_other_proc = Form(self.env['quality.nc'].with_user(self.user_other))
+        f_other_proc.process_id = proc_other
+        f_other_proc.date_nc = today
+        f_other_proc.title = 'Climatisation salle serveurs en panne'
+        self.assertFalse(f_other_proc.potential_duplicate_warning)
+
+        nc_old_draft = self.env['quality.nc'].with_user(self.user_other).create({
+            'title': 'Incident ancien non lié',
+            'process_id': proc_dup.id,
+            'description': '<p>Ancien constat</p>',
+            'date_nc': today - timedelta(days=45),
+            'x_detected_by_employee_id': emp_other.id,
+        })
+        nc_old_draft.action_submit()
+        f_old_window = Form(self.env['quality.nc'].with_user(self.user_other))
+        f_old_window.process_id = proc_dup
+        f_old_window.date_nc = today
+        f_old_window.title = 'Incident ancien non lié'
+        self.assertNotIn(nc_old_draft.name, f_old_window.potential_duplicate_warning or '')
+
+        mail_before = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
+        ctx_action = nc_dup.with_user(self.user_rq).action_mark_duplicate()
+        self.assertEqual(ctx_action['context'].get('default_duplicate_of_id'), nc_master.id)
+
+        wiz_dup = self.env['quality.nc.rejection.wizard'].with_user(self.user_rq).with_context(**ctx_action['context']).create({
+            'duplicate_of_id': nc_master.id,
+            'reason': 'Même incident déjà enregistré sous la fiche principale.',
+        })
+        wiz_dup.action_confirm()
+
+        nc_dup.invalidate_recordset()
+        self.assertEqual(nc_dup.state, 'cancel')
+        self.assertTrue(nc_dup.is_duplicate)
+        self.assertEqual(nc_dup.sudo().duplicate_of_id, nc_master)
+        self.assertEqual(nc_dup.duplicate_of_ref, nc_master.name)
+        self.assertEqual(nc_dup.sla_state, 'ontime')
+        self.assertEqual(nc_dup.is_sla_respected, 0)
+        self.assertEqual(nc_dup.is_sla_evaluable, 0)
+        self.assertEqual(nc_dup.is_closed_nc, 0)
+        self.assertEqual(nc_dup.is_first_pass_closed, 0)
+        self.assertEqual(nc_master.duplicate_count, 1)
+        self.assertIn(nc_dup, nc_master.duplicate_child_ids)
+
+        f_decl_read = Form(nc_dup.with_user(self.user_other))
+        self.assertEqual(f_decl_read.duplicate_of_ref, nc_master.name)
+        self.assertTrue(f_decl_read.is_duplicate)
+        f_rq_read = Form(nc_dup.with_user(self.user_rq))
+        self.assertEqual(f_rq_read.duplicate_of_id, nc_master)
+
+        dup_mails = self.env['mail.mail'].sudo().search([('id', '>', mail_before)])
+        self.assertTrue(dup_mails)
+        mail_bodies = ' '.join((m.body_html or '') + ' ' + (m.subject or '') for m in dup_mails)
+        self.assertIn(nc_master.name, mail_bodies)
+        self.assertNotIn(nc_master.title, mail_bodies)
+        self.assertTrue(any('other@neurotech.sn' in (m.email_to or '') for m in dup_mails))
+
+        with self.assertRaises(UserError):
+            nc_dup.with_user(self.user_rq).write({'duplicate_of_id': nc_master.id})
+        with self.assertRaises(ValidationError):
+            nc_master.with_user(self.user_rq).with_context(_quality_workflow_transition=True).write({'duplicate_of_id': nc_master.id})
+        nc_third = self.env['quality.nc'].with_user(self.user_other).create({
+            'title': 'Troisième fiche test chaîne doublon',
+            'process_id': proc_dup.id,
+            'description': '<p>Test chaîne</p>',
+            'date_nc': today,
+            'x_detected_by_employee_id': emp_other.id,
+        })
+        nc_third.action_submit()
+        with self.assertRaises(ValidationError):
+            nc_third.with_user(self.user_rq).with_context(_quality_workflow_transition=True).write({'duplicate_of_id': nc_dup.id})
+
+        nc_with_action = self.env['quality.nc'].with_user(self.user_other).create({
+            'title': 'NC avec action active bloquante',
+            'process_id': proc_dup.id,
+            'description': '<p>Test action active</p>',
+            'date_nc': today,
+            'x_detected_by_employee_id': emp_other.id,
+        })
+        nc_with_action.action_submit()
+        nc_with_action.with_user(self.user_rq).write({'severity': 'minor'})
+        nc_with_action.with_user(self.user_rq).action_rq_accept()
+        self.env['quality.action'].with_user(self.user_pilot).create({
+            'title': 'Action curative active',
+            'action_type': 'curative',
+            'origin_type': 'nc',
+            'nc_id': nc_with_action.id,
+            'process_id': proc_dup.id,
+            'responsible_id': self.user_pilot.id,
+            'date_deadline': today + timedelta(days=3),
+            'origin_description': 'Test',
+            'action_proposed': 'Test action',
+        })
+        with self.assertRaises(UserError):
+            nc_with_action.with_user(self.user_rq).action_mark_duplicate()
+
+        dash = self.env['quality.dashboard'].with_user(self.user_rq).create({
+            'process_id': proc_dup.id,
+            'date_from': today,
+            'date_to': today,
+        })
+        self.assertEqual(dash.nc_total_count, 3)
+        self.assertEqual(dash.nc_duplicate_count, 1)
+        self.assertEqual(dash.nc_rejected_cancel_count, 0)
+        self.assertIn('Doublons écartés des KPI', dash.dashboard_tables_html or '')
+        dup_act = dash.action_open_duplicate_ncs()
+        self.assertEqual(self.env['quality.nc'].search(dup_act['domain']), nc_dup)
+
+        proc_dup.invalidate_recordset(['nc_count'])
+        self.assertEqual(proc_dup.nc_count, 4)
+
+        rep_act = self.env.ref('neurotech_quality.action_quality_nc_dashboard_analysis')
+        self.assertIn('search_default_exclude_duplicates', rep_act.context or '')
+        search_excl = self.env['quality.nc'].search([('process_id', '=', proc_dup.id), ('is_duplicate', '=', False)])
+        self.assertNotIn(nc_dup, search_excl)
+
+        arch_wiz = self.env['quality.archive.wizard'].with_user(self.user_rq).create({
+            'date_from': today,
+            'date_to': today,
+            'process_id': proc_dup.id,
+        })
+        arch_wiz.action_generate_archive()
+        self.assertTrue(arch_wiz.file_data)
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(arch_wiz.file_data)), 'r') as zf:
+            csv_text = zf.read('non_conformites.csv').decode('utf-8-sig')
+            self.assertIn('Est Doublon', csv_text)
+            self.assertIn('Doublon de', csv_text)
+            self.assertIn(nc_dup.name, csv_text)
+            self.assertIn(nc_master.name, csv_text)
+
+        nc_in_inv = self.env['quality.nc'].with_user(self.user_other).create({
+            'title': 'Panne climatisation en investigation sans action',
+            'process_id': proc_dup.id,
+            'description': '<p>Test CC pilote en investigation</p>',
+            'date_nc': today,
+            'x_detected_by_employee_id': emp_other.id,
+        })
+        nc_in_inv.action_submit()
+        nc_in_inv.with_user(self.user_rq).write({'severity': 'minor'})
+        nc_in_inv.with_user(self.user_rq).action_rq_accept()
+        mail_before_inv = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
+        self.env['quality.nc.rejection.wizard'].with_user(self.user_rq).create({
+            'nc_id': nc_in_inv.id,
+            'wizard_type': 'duplicate',
+            'duplicate_of_id': nc_master.id,
+            'reason': 'Doublon détecté en cours investigation.',
+        }).action_confirm()
+        inv_mails = self.env['mail.mail'].sudo().search([('id', '>', mail_before_inv)])
+        self.assertTrue(any(self.user_pilot.email in (m.email_cc or '') for m in inv_mails))
+        self.assertTrue(nc_in_inv.is_duplicate)
+        self.assertEqual(nc_master.duplicate_count, 2)
+
 
 @tagged('post_install', '-at_install', 'neurotech_quality')
 class TestNeurotechQualityAssetsAndContent(HttpCase):

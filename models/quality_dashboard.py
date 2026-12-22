@@ -22,6 +22,7 @@ class QualityDashboard(models.TransientModel):
     nc_open_count = fields.Integer(string="NC En cours", compute='_compute_kpis')
     nc_closed_count = fields.Integer(string="NC Clôturées", compute='_compute_kpis')
     nc_rejected_cancel_count = fields.Integer(string="NC Refusées / Annulées", compute='_compute_kpis')
+    nc_duplicate_count = fields.Integer(string="Doublons Écartés", compute='_compute_kpis')
     nc_overdue_count = fields.Integer(string="NC En retard SLA", compute='_compute_kpis')
     nc_reopened_count = fields.Integer(string="NC Réouvertes", compute='_compute_kpis')
 
@@ -38,8 +39,10 @@ class QualityDashboard(models.TransientModel):
 
     dashboard_tables_html = fields.Html(string="Analyse Détaillée", compute='_compute_kpis', sanitize=False)
 
-    def _build_nc_domain(self):
+    def _build_nc_domain(self, include_duplicates=False):
         domain = []
+        if not include_duplicates:
+            domain.append(('is_duplicate', '=', False))
         if self.date_from:
             domain.append(('date_nc', '>=', self.date_from))
         if self.date_to:
@@ -51,7 +54,7 @@ class QualityDashboard(models.TransientModel):
         return domain
 
     def _build_action_domain(self):
-        domain = []
+        domain = [('nc_id.is_duplicate', '=', False)]
         if self.date_from:
             domain.append(('date_create', '>=', self.date_from))
         if self.date_to:
@@ -78,6 +81,7 @@ class QualityDashboard(models.TransientModel):
 
         for rec in self:
             ncs = NC.search(rec._build_nc_domain())
+            dup_count = NC.search_count(rec._build_nc_domain(include_duplicates=True) + [('is_duplicate', '=', True)])
             actions = Action.search(rec._build_action_domain())
 
             rec.nc_total_count = len(ncs)
@@ -85,6 +89,7 @@ class QualityDashboard(models.TransientModel):
             closed_ncs = ncs.filtered(lambda n: n.state == 'closed')
             rec.nc_closed_count = len(closed_ncs)
             rec.nc_rejected_cancel_count = len(ncs.filtered(lambda n: n.state in ('rejected', 'cancel')))
+            rec.nc_duplicate_count = dup_count
             rec.nc_overdue_count = len(ncs.filtered(lambda n: n.sla_state == 'overdue'))
             rec.nc_reopened_count = len(ncs.filtered(lambda n: n.reopen_count > 0))
 
@@ -114,10 +119,11 @@ class QualityDashboard(models.TransientModel):
             rec.sla_action_global_rate = rec._compute_rate(len(act_ok), len(act_eval))
 
             rec.dashboard_tables_html = rec._render_dashboard_tables(
-                ncs, actions, inv_ok, inv_eval, cur_ok, cur_eval, corr_ok, corr_eval, first_pass, closed_ncs
+                ncs, actions, inv_ok, inv_eval, cur_ok, cur_eval, corr_ok, corr_eval, first_pass, closed_ncs,
+                dup_count=dup_count,
             )
 
-    def _render_dashboard_tables(self, ncs, actions, inv_ok, inv_eval, cur_ok, cur_eval, corr_ok, corr_eval, first_pass, closed_ncs):
+    def _render_dashboard_tables(self, ncs, actions, inv_ok, inv_eval, cur_ok, cur_eval, corr_ok, corr_eval, first_pass, closed_ncs, dup_count=0):
         state_labels = dict(self.env['quality.nc']._fields['state'].selection)
         sev_labels = dict(self.env['quality.nc']._fields['severity'].selection)
         act_type_labels = dict(self.env['quality.action']._fields['action_type'].selection)
@@ -243,6 +249,7 @@ class QualityDashboard(models.TransientModel):
                                     <tr><td>SLA Actions Curatives</td><td class="text-end fw-bold">{fmt_ratio(cur_ok, cur_eval)}</td></tr>
                                     <tr><td>SLA Actions Correctives (AC)</td><td class="text-end fw-bold">{fmt_ratio(corr_ok, corr_eval)}</td></tr>
                                     <tr><td>Efficacité 1er contrôle (sans réouverture)</td><td class="text-end fw-bold">{fmt_ratio(first_pass, closed_ncs)}</td></tr>
+                                    <tr><td>Doublons écartés des KPI</td><td class="text-end fw-bold text-muted">{dup_count}</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -297,6 +304,16 @@ class QualityDashboard(models.TransientModel):
         domain = self._build_nc_domain() + [('sla_state', '=', 'overdue')]
         return {
             'name': _("Non-Conformités en Retard SLA"),
+            'type': 'ir.actions.act_window',
+            'res_model': 'quality.nc',
+            'view_mode': 'list,kanban,form',
+            'domain': domain,
+        }
+
+    def action_open_duplicate_ncs(self):
+        domain = self._build_nc_domain(include_duplicates=True) + [('is_duplicate', '=', True)]
+        return {
+            'name': _("Non-Conformités Classées en Doublon"),
             'type': 'ir.actions.act_window',
             'res_model': 'quality.nc',
             'view_mode': 'list,kanban,form',

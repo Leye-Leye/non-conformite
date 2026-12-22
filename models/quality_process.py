@@ -60,7 +60,10 @@ class QualityProcess(models.Model):
 
     def _compute_counts(self):
         for rec in self:
-            rec.nc_count = self.env['quality.nc'].search_count([('process_id', '=', rec.id)])
+            rec.nc_count = self.env['quality.nc'].search_count([
+                ('process_id', '=', rec.id),
+                ('is_duplicate', '=', False),
+            ])
             rec.action_count = self.env['quality.action'].search_count([('process_id', '=', rec.id)])
 
     @api.model

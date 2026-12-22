@@ -88,6 +88,8 @@ class QualityArchiveWizard(models.TransientModel):
                 str(n.closing_date or ''),
                 n.reopen_count,
                 n.reopen_reason,
+                'Oui' if n.is_duplicate else 'Non',
+                n.duplicate_of_ref or '',
             ]
             for n in ncs
         ]
@@ -189,7 +191,7 @@ class QualityArchiveWizard(models.TransientModel):
                         'Reference', 'Titre', 'Processus', 'Pilote', 'Declarant', 'Detecte par',
                         'Service', 'Date NC', 'Criticite', 'Statut', 'Echeance SLA', 'Statut SLA',
                         'Categorie Cause', 'Causes Racines', 'AC Requise', 'Date Cloture',
-                        'Nb Reouvertures', 'Dernier Motif Reouverture'
+                        'Nb Reouvertures', 'Dernier Motif Reouverture', 'Est Doublon', 'Doublon de'
                     ],
                     nc_rows,
                 ),

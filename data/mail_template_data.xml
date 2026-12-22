@@ -562,6 +562,33 @@
         </field>
     </record>
 
+    <record id="email_template_nc_duplicate" model="mail.template">
+        <field name="name">NC : Classement en doublon (Déclarant / Pilote)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - NC classée en doublon ({{ object.duplicate_of_ref or 'NC principale' }})</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ object.user_id.email or '' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>La fiche <b><t t-out="object.name"/> - <t t-out="object.title"/></b> a été classée par le Responsable Qualité en tant que doublon de la fiche de non-conformité <b><t t-out="object.duplicate_of_ref or 'principale'"/></b>, qui porte déjà sur le même incident.</p>
+    <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; color: #333333; padding: 12px; border-radius: 4px; margin: 12px 0; white-space: pre-line;">
+        <t t-out="object.cancel_reason"/>
+    </div>
+    <p>Votre fiche passe au statut <b>Annulée</b> et est automatiquement exclue des indicateurs qualité (KPI) afin d'éviter tout double comptage. Le suivi opérationnel se poursuit sur la fiche principale.</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #6c757d; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Consulter la fiche
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
     <record id="email_template_action_proposed" model="mail.template">
         <field name="name">Action : Action proposée (Responsable d'action désigné)</field>
         <field name="model_id" ref="model_quality_action"/>
