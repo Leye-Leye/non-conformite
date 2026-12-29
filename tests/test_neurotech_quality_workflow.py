@@ -291,6 +291,9 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             'root_causes': 'Absence de procédure de contrôle.',
             'is_corrective_action_needed': 'yes',
         })
+        with self.assertRaises(UserError):
+            nc.with_user(self.user_inv).action_complete_investigation()
+        nc.with_user(self.user_inv).write({'cause_5m': 'methode'})
         mail_before = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
         nc.with_user(self.user_inv).action_complete_investigation()
         self.assertEqual(nc.state, 'investigation_closed')
@@ -457,6 +460,7 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             })],
             'cause_category_id': self.cause_cat.id,
             'cause_identified': True,
+            'cause_5m': 'materiel',
             'root_causes': 'Cause documentée',
             'is_corrective_action_needed': 'no',
         })
@@ -702,6 +706,7 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             ],
             'cause_category_id': self.cause_cat.id,
             'cause_identified': True,
+            'cause_5m': 'main_doeuvre',
             'root_causes': 'Cause validée',
             'is_corrective_action_needed': 'no',
         })
@@ -734,6 +739,8 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertFalse(nc_as_pilot.can_edit_investigation)
         with self.assertRaises(AccessError):
             nc_as_inv.write({'root_causes': 'Modification post-clôture investigation'})
+        with self.assertRaises(AccessError):
+            nc_as_inv.write({'cause_5m': 'milieu'})
         with self.assertRaises(AccessError):
             nc_as_inv.write({'investigation_line_ids': [(2, nc.investigation_line_ids[0].id)]})
         with self.assertRaises(AccessError):
@@ -907,6 +914,15 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 line_form.attachment_filename = 'constat_owl.txt'
                 line_form.attachment_file = base64.b64encode(b'Contenu OWL')
         self.assertEqual(len(created_nc.investigation_line_ids), 1)
+
+        f_5m_req = Form(created_nc.with_user(self.user_inv))
+        f_5m_req.cause_identified = True
+        with self.assertRaises(AssertionError):
+            f_5m_req.save()
+        f_5m_req.cause_5m = 'matieres'
+        f_5m_req.root_causes = 'Matière première non conforme.'
+        f_5m_req.save()
+        self.assertEqual(created_nc.cause_5m, 'matieres')
         self.assertEqual(created_nc.investigation_line_ids[0].user_id, self.user_inv)
 
         with Form(created_nc.with_user(self.user_pilot)) as f_pilot:
@@ -1143,6 +1159,21 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertNotIn('is_confidential', nc_search_arch)
         self.assertIn('widget="nt_binary_consult"', nc_form_arch)
         self.assertIn('filename="attachment_filename"', nc_form_arch)
+        self.assertIn('name="cause_5m"', nc_form_arch)
+        self.assertIn('string="Description cause"', nc_form_arch)
+        self.assertNotIn('cause_analysis_details', nc_form_arch)
+        self.assertNotIn('Détails de la méthode causale', nc_form_arch)
+        sel_5m = dict(self.env['quality.nc']._fields['cause_5m'].selection)
+        self.assertEqual(
+            sel_5m,
+            {
+                'matieres': 'Matières',
+                'materiel': 'Matériel',
+                'methode': 'Méthode',
+                'milieu': 'Milieu',
+                'main_doeuvre': "Main-d'œuvre",
+            },
+        )
 
         dept_a.sudo().write({'manager_id': self.emp_mgr.id})
         self.assertFalse(self.env['quality.nc'].with_user(self.user_mgr).search([('id', '=', nc_dept.id)]))
@@ -1344,6 +1375,8 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             csv_text = zf.read('non_conformites.csv').decode('utf-8-sig')
             self.assertIn('Est Doublon', csv_text)
             self.assertIn('Doublon de', csv_text)
+            self.assertIn('Categorie 5M', csv_text)
+            self.assertIn('Description Cause', csv_text)
             self.assertIn(nc_dup.name, csv_text)
             self.assertIn(nc_master.name, csv_text)
 

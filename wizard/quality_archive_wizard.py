@@ -83,6 +83,7 @@ class QualityArchiveWizard(models.TransientModel):
                 str(n.investigation_deadline or ''),
                 nc_sla_map.get(n.sla_state, n.sla_state),
                 n.cause_category_id.name,
+                dict(self.env['quality.nc']._fields['cause_5m'].selection).get(n.cause_5m, '') if n.cause_5m else '',
                 n.root_causes,
                 n.is_corrective_action_needed,
                 str(n.closing_date or ''),
@@ -190,7 +191,7 @@ class QualityArchiveWizard(models.TransientModel):
                     [
                         'Reference', 'Titre', 'Processus', 'Pilote', 'Declarant', 'Detecte par',
                         'Service', 'Date NC', 'Criticite', 'Statut', 'Echeance SLA', 'Statut SLA',
-                        'Categorie Cause', 'Causes Racines', 'AC Requise', 'Date Cloture',
+                        'Categorie Cause', 'Categorie 5M', 'Description Cause', 'AC Requise', 'Date Cloture',
                         'Nb Reouvertures', 'Dernier Motif Reouverture', 'Est Doublon', 'Doublon de'
                     ],
                     nc_rows,

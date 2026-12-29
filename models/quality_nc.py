@@ -320,7 +320,7 @@ class QualityNC(models.Model):
         ('ishikawa', 'Ishikawa (5M)'),
         ('other', 'Autre méthode'),
     ], string="Méthode d'analyse causale", tracking=True)
-    cause_analysis_details = fields.Text(string="Détails de la méthode causale")
+    cause_analysis_details = fields.Text(string="Description cause (historique)")
 
     cause_category_id = fields.Many2one(
         'quality.cause.category',
@@ -329,10 +329,17 @@ class QualityNC(models.Model):
         help="Famille de cause normalisée pour l'analyse statistique des récurrences DOQC."
     )
     cause_identified = fields.Boolean(string="Cause identifiée", tracking=True)
+    cause_5m = fields.Selection([
+        ('matieres', 'Matières'),
+        ('materiel', 'Matériel'),
+        ('methode', 'Méthode'),
+        ('milieu', 'Milieu'),
+        ('main_doeuvre', "Main-d'œuvre"),
+    ], string="Catégorie 5M", tracking=True, help="Classification selon la méthode des 5M (Matières, Matériel, Méthode, Milieu, Main-d'œuvre).")
     root_causes = fields.Text(
-        string="Description des causes racines",
+        string="Description cause",
         tracking=True,
-        help="Description précise des causes racines établies lors de l'analyse."
+        help="Description obligatoire de la cause identifiée lors de l'analyse."
     )
     is_corrective_action_needed = fields.Selection([
         ('yes', 'Oui'),
@@ -686,13 +693,15 @@ class QualityNC(models.Model):
         )
 
     @api.depends(
-        'cause_identified', 'root_causes', 'is_corrective_action_needed',
+        'cause_identified', 'cause_5m', 'root_causes', 'is_corrective_action_needed',
         'investigation_line_ids', 'investigation_line_ids.description', 'investigation_line_ids.attachment_file',
     )
     def _compute_is_investigation_done(self):
         for rec in self:
             has_report = rec._has_investigation_report()
-            done = bool(rec.cause_identified and rec.root_causes and rec.is_corrective_action_needed and has_report)
+            done = bool(
+                rec.cause_identified and rec.cause_5m and rec.root_causes and rec.is_corrective_action_needed and has_report
+            )
             rec.is_investigation_done = done
             if done and not rec.investigation_done_date:
                 rec.investigation_done_date = fields.Date.context_today(rec)
@@ -776,7 +785,7 @@ class QualityNC(models.Model):
     _NC_INVESTIGATION_WORK_FIELDS = frozenset({
         'cause_analysis_method', 'cause_category_id', 'cause_analysis_details',
         'investigation_line_ids', 'investigation_text', 'investigation_attachment_ids',
-        'cause_identified', 'root_causes', 'is_corrective_action_needed',
+        'cause_identified', 'cause_5m', 'root_causes', 'is_corrective_action_needed',
     })
     _NC_ACTION_LINK_FIELDS = frozenset({'action_ids', 'additional_action_ids'})
     _NC_SYSTEM_PROTECTED_FIELDS = frozenset({
@@ -1266,8 +1275,10 @@ class QualityNC(models.Model):
         for rec in self:
             if not rec._has_investigation_report():
                 raise UserError(_("Veuillez ajouter au moins une ligne dans le rapport d'investigation (description ou pièce jointe)."))
-            if not rec.cause_identified or not rec.root_causes:
-                raise UserError(_("Veuillez cocher 'Cause identifiée' et en décrire précisément les causes racines."))
+            if not rec.cause_identified or not rec.cause_5m or not rec.root_causes or not rec.root_causes.strip():
+                raise UserError(_(
+                    "Veuillez cocher « Cause identifiée », sélectionner la catégorie 5M et renseigner obligatoirement « Description cause »."
+                ))
             if not rec.is_corrective_action_needed:
                 raise UserError(_("Veuillez préciser obligatoirement si une action corrective est nécessaire (Oui/Non)."))
 

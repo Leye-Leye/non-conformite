@@ -161,10 +161,9 @@
                             <group string="Méthodologie &amp; Analyse des Causes">
                                 <group>
                                     <field name="cause_analysis_method" widget="radio" options="{'horizontal': true}" readonly="not can_edit_investigation"/>
-                                    <field name="cause_category_id" options="{'no_open': True}" readonly="not can_edit_investigation"/>
                                 </group>
                                 <group>
-                                    <field name="cause_analysis_details" placeholder="Déroulé des 5 Pourquoi, branches Ishikawa (5M), etc..." readonly="not can_edit_investigation"/>
+                                    <field name="cause_category_id" options="{'no_open': True}" readonly="not can_edit_investigation"/>
                                 </group>
                             </group>
                             <group string="Rapport d'Investigation">
@@ -190,7 +189,8 @@
                             <group string="Identification Formelle &amp; Suites">
                                 <group>
                                     <field name="cause_identified" readonly="not can_edit_investigation"/>
-                                    <field name="root_causes" placeholder="Synthèse des causes racines avérées..." invisible="not cause_identified" readonly="not can_edit_investigation"/>
+                                    <field name="cause_5m" invisible="not cause_identified" required="cause_identified" readonly="not can_edit_investigation"/>
+                                    <field name="root_causes" string="Description cause" placeholder="Décrivez précisément la cause identifiée..." invisible="not cause_identified" required="cause_identified" readonly="not can_edit_investigation"/>
                                 </group>
                                 <group>
                                     <field name="is_corrective_action_needed" widget="radio" options="{'horizontal': true}" readonly="not can_edit_investigation"/>
@@ -362,6 +362,7 @@
                 <field name="x_detected_by_employee_id" string="Personne ayant détecté la NC"/>
                 <field name="investigator_ids"/>
                 <field name="cause_category_id"/>
+                <field name="cause_5m"/>
                 <field name="duplicate_of_ref" string="Doublon de"/>
                 
                 <filter string="Mes Déclarations" name="my_declarations" domain="[('user_id', '=', uid)]"/>
@@ -389,6 +390,7 @@
                 <group expand="0" string="Regrouper par">
                     <filter string="Processus" name="group_process" context="{'group_by': 'process_id'}"/>
                     <filter string="Catégorie de Cause" name="group_cause_category" context="{'group_by': 'cause_category_id'}"/>
+                    <filter string="Catégorie 5M" name="group_cause_5m" context="{'group_by': 'cause_5m'}"/>
                     <filter string="Criticité" name="group_severity" context="{'group_by': 'severity'}"/>
                     <filter string="Statut" name="group_state" context="{'group_by': 'state'}"/>
                     <filter string="Déclarant" name="group_declarant" context="{'group_by': 'user_id'}"/>

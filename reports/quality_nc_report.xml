@@ -94,10 +94,6 @@
                                         <td style="font-weight: bold;">Méthode d'analyse :</td>
                                         <td><t t-out="dict(doc._fields['cause_analysis_method'].selection).get(doc.cause_analysis_method) or 'Non précisée'"/></td>
                                     </tr>
-                                    <tr t-if="doc.cause_analysis_details">
-                                        <td style="font-weight: bold;">Déroulé méthode :</td>
-                                        <td><t t-out="doc.cause_analysis_details"/></td>
-                                    </tr>
                                 </table>
                                 <div class="mb-2">
                                     <strong>Rapport d'investigation :</strong>
@@ -128,7 +124,10 @@
                                     <t t-if="doc.cause_category_id">
                                         <b>Catégorie de cause :</b> <t t-out="doc.cause_category_id.name"/><br/>
                                     </t>
-                                    <b>Causes racines identifiées :</b> <t t-out="doc.root_causes or 'Non identifiées'"/><br/>
+                                    <t t-if="doc.cause_5m">
+                                        <b>Analyse 5M :</b> <t t-out="dict(doc._fields['cause_5m'].selection).get(doc.cause_5m)"/><br/>
+                                    </t>
+                                    <b>Description cause :</b> <t t-out="doc.root_causes or 'Non identifiée'"/><br/>
                                     <b>Besoin d'Action Corrective (AC) :</b> <t t-out="dict(doc._fields['is_corrective_action_needed'].selection).get(doc.is_corrective_action_needed) or 'Non qualifié'"/>
                                 </div>
                             </div>
