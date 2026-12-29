@@ -274,7 +274,7 @@ class QualityNC(models.Model):
         'user_id',
         string="Membres d'équipe / Investigateurs",
         tracking=True,
-        help="Personnes affectées par le pilote pour réaliser l'investigation."
+        help="Personnes affectées par le pilote (ou par le RQ dès l'évaluation) pour réaliser l'investigation."
     )
     investigation_date_assigned = fields.Date(string="Date d'affectation investigation", copy=False)
     investigation_deadline = fields.Date(
@@ -320,7 +320,7 @@ class QualityNC(models.Model):
         ('ishikawa', 'Ishikawa (5M)'),
         ('other', 'Autre méthode'),
     ], string="Méthode d'analyse causale", tracking=True)
-    cause_analysis_details = fields.Text(string="Description cause (historique)")
+    cause_analysis_details = fields.Text(string="Description cause")
 
     cause_category_id = fields.Many2one(
         'quality.cause.category',
@@ -337,9 +337,9 @@ class QualityNC(models.Model):
         ('main_doeuvre', "Main-d'œuvre"),
     ], string="Catégorie 5M", tracking=True, help="Classification selon la méthode des 5M (Matières, Matériel, Méthode, Milieu, Main-d'œuvre).")
     root_causes = fields.Text(
-        string="Description cause",
+        string="Description des causes racines",
         tracking=True,
-        help="Description obligatoire de la cause identifiée lors de l'analyse."
+        help="Description précise des causes racines établies lors de l'analyse."
     )
     is_corrective_action_needed = fields.Selection([
         ('yes', 'Oui'),
@@ -693,14 +693,19 @@ class QualityNC(models.Model):
         )
 
     @api.depends(
-        'cause_identified', 'cause_5m', 'root_causes', 'is_corrective_action_needed',
+        'cause_analysis_details', 'cause_identified', 'cause_5m', 'root_causes', 'is_corrective_action_needed',
         'investigation_line_ids', 'investigation_line_ids.description', 'investigation_line_ids.attachment_file',
     )
     def _compute_is_investigation_done(self):
         for rec in self:
             has_report = rec._has_investigation_report()
             done = bool(
-                rec.cause_identified and rec.cause_5m and rec.root_causes and rec.is_corrective_action_needed and has_report
+                rec.cause_analysis_details
+                and rec.cause_identified
+                and rec.cause_5m
+                and rec.root_causes
+                and rec.is_corrective_action_needed
+                and has_report
             )
             rec.is_investigation_done = done
             if done and not rec.investigation_done_date:
@@ -857,7 +862,8 @@ class QualityNC(models.Model):
             )
             can_reply = st == 'additional_info' and is_decl
             can_cur = st == 'in_investigation' and (is_pilot or is_rq)
-            can_assign = st == 'in_investigation' and (is_pilot or is_rq)
+            can_assign_btn = st == 'in_investigation' and (is_pilot or is_rq)
+            can_assign = can_assign_btn or (st == 'submitted' and is_rq)
             can_dl = bool(is_rq and st in ('submitted', 'in_investigation'))
             can_inv = st == 'in_investigation' and is_inv_actor
             can_act = st in ('in_investigation', 'investigation_closed') and is_inv_actor
@@ -881,7 +887,7 @@ class QualityNC(models.Model):
             rec.can_submit_additional_info = can_reply
             rec.can_rq_evaluate = st == 'submitted' and is_rq
             rec.can_mark_duplicate = bool(is_rq and st in ('submitted', 'additional_info', 'in_investigation'))
-            rec.can_assign_investigation_btn = can_assign
+            rec.can_assign_investigation_btn = can_assign_btn
             rec.can_complete_investigation_btn = can_inv
             rec.can_rq_close_investigation = st == 'investigation_closed' and is_rq and rec.rq_close_investigation_approval != 'yes'
             rec.can_rq_close_nc = st == 'investigation_closed' and is_rq and (
@@ -986,9 +992,9 @@ class QualityNC(models.Model):
                             "La réaction curative immédiate ne peut être modifiée que par le Pilote du processus (ou RQ) au statut « En investigation »."
                         ))
                 elif fname == 'investigator_ids':
-                    if not (st == 'in_investigation' and (is_pilot or is_rq)):
+                    if not ((st == 'submitted' and is_rq) or (st == 'in_investigation' and (is_pilot or is_rq))):
                         raise AccessError(_(
-                            "L'affectation des investigateurs est réservée au Pilote du processus (ou RQ) au statut « En investigation »."
+                            "L'affectation des investigateurs est réservée au RQ (dès l'évaluation) ou au Pilote du processus (en investigation)."
                         ))
                 elif fname in self._NC_INVESTIGATION_WORK_FIELDS:
                     if not (st == 'in_investigation' and is_inv_actor):
@@ -1180,6 +1186,10 @@ class QualityNC(models.Model):
         if not self.severity:
             raise UserError(_("Vous devez obligatoirement évaluer et sélectionner la gravité (Mineure, Majeure, Critique) pour accepter la NC."))
 
+        has_investigators = bool(self.investigator_ids)
+        if has_investigators:
+            self._sync_investigator_security_group()
+
         self._mark_quality_todos_done(feedback=_("NC évaluée et acceptée par le RQ."))
         self.with_context(_quality_workflow_transition=True).write({
             'state': 'in_investigation',
@@ -1189,11 +1199,22 @@ class QualityNC(models.Model):
         })
         self.with_context(_quality_workflow_transition=True)._compute_investigation_deadline()
 
-        self.message_post(
-            body=_("Non-conformité acceptée par le RQ avec la criticité : %s. Affectation transmise au pilote de processus.")
-            % dict(self._fields['severity'].selection).get(self.severity)
-        )
-        self._notify_acceptance()
+        severity_label = dict(self._fields['severity'].selection).get(self.severity)
+        if has_investigators:
+            self.message_post(
+                body=_(
+                    "Non-conformité acceptée par le RQ avec la criticité : %s. "
+                    "Investigation affectée aux collaborateurs : %s."
+                ) % (severity_label, ", ".join(self.investigator_ids.mapped('name')))
+            )
+            self._notify_acceptance()
+            self._notify_investigation_assignment()
+        else:
+            self.message_post(
+                body=_("Non-conformité acceptée par le RQ avec la criticité : %s. Affectation transmise au pilote de processus.")
+                % severity_label
+            )
+            self._notify_acceptance()
 
     def action_rq_request_info(self):
         """Ouvre le wizard pour demander un complément d'information."""
@@ -1275,9 +1296,11 @@ class QualityNC(models.Model):
         for rec in self:
             if not rec._has_investigation_report():
                 raise UserError(_("Veuillez ajouter au moins une ligne dans le rapport d'investigation (description ou pièce jointe)."))
+            if not rec.cause_analysis_details or not rec.cause_analysis_details.strip():
+                raise UserError(_("Veuillez renseigner obligatoirement le champ « Description cause »."))
             if not rec.cause_identified or not rec.cause_5m or not rec.root_causes or not rec.root_causes.strip():
                 raise UserError(_(
-                    "Veuillez cocher « Cause identifiée », sélectionner la catégorie 5M et renseigner obligatoirement « Description cause »."
+                    "Veuillez cocher « Cause identifiée », sélectionner la catégorie 5M et décrire précisément les causes racines."
                 ))
             if not rec.is_corrective_action_needed:
                 raise UserError(_("Veuillez préciser obligatoirement si une action corrective est nécessaire (Oui/Non)."))
@@ -1472,12 +1495,21 @@ class QualityNC(models.Model):
                     'neurotech_quality.email_template_nc_accepted',
                     to_users=pilot,
                 )
-                rec._schedule_quality_todo(
-                    pilot,
-                    summary=_("Piloter l'investigation NC %s") % rec.name,
-                    note=_("Qualifier le besoin d'action curative et affecter l'investigation."),
-                    date_deadline=rec.investigation_deadline,
-                )
+                if not rec.investigator_ids:
+                    rec._schedule_quality_todo(
+                        pilot,
+                        summary=_("Piloter l'investigation NC %s") % rec.name,
+                        note=_("Qualifier le besoin d'action curative et affecter l'investigation."),
+                        date_deadline=rec.investigation_deadline,
+                    )
+                elif pilot not in rec.investigator_ids:
+                    rec._schedule_quality_todo(
+                        pilot,
+                        summary=_("Piloter l'investigation NC %s") % rec.name,
+                        note=_("Qualifier le besoin d'action curative et superviser l'investigation (affectée à : %s).")
+                        % ", ".join(rec.investigator_ids.mapped('name')),
+                        date_deadline=rec.investigation_deadline,
+                    )
             if rec.severity == 'critical' and dir_emails:
                 rec._send_quality_mail(
                     'neurotech_quality.email_template_nc_accepted_direction',

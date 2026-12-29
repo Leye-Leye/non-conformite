@@ -161,9 +161,10 @@
                             <group string="Méthodologie &amp; Analyse des Causes">
                                 <group>
                                     <field name="cause_analysis_method" widget="radio" options="{'horizontal': true}" readonly="not can_edit_investigation"/>
+                                    <field name="cause_category_id" options="{'no_open': True}" readonly="not can_edit_investigation"/>
                                 </group>
                                 <group>
-                                    <field name="cause_category_id" options="{'no_open': True}" readonly="not can_edit_investigation"/>
+                                    <field name="cause_analysis_details" string="Description cause" placeholder="Déroulé des 5 Pourquoi, branches Ishikawa (5M), description détaillée de la cause..." required="cause_identified" readonly="not can_edit_investigation"/>
                                 </group>
                             </group>
                             <group string="Rapport d'Investigation">
@@ -190,7 +191,7 @@
                                 <group>
                                     <field name="cause_identified" readonly="not can_edit_investigation"/>
                                     <field name="cause_5m" invisible="not cause_identified" required="cause_identified" readonly="not can_edit_investigation"/>
-                                    <field name="root_causes" string="Description cause" placeholder="Décrivez précisément la cause identifiée..." invisible="not cause_identified" required="cause_identified" readonly="not can_edit_investigation"/>
+                                    <field name="root_causes" placeholder="Synthèse des causes racines avérées..." invisible="not cause_identified" required="cause_identified" readonly="not can_edit_investigation"/>
                                 </group>
                                 <group>
                                     <field name="is_corrective_action_needed" widget="radio" options="{'horizontal': true}" readonly="not can_edit_investigation"/>

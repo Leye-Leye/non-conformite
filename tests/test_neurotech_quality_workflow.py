@@ -293,6 +293,9 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         })
         with self.assertRaises(UserError):
             nc.with_user(self.user_inv).action_complete_investigation()
+        nc.with_user(self.user_inv).write({'cause_analysis_details': 'Analyse détaillée des 5M effectuée.'})
+        with self.assertRaises(UserError):
+            nc.with_user(self.user_inv).action_complete_investigation()
         nc.with_user(self.user_inv).write({'cause_5m': 'methode'})
         mail_before = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
         nc.with_user(self.user_inv).action_complete_investigation()
@@ -459,6 +462,7 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 'attachment_filename': 'rapport_kpi.pdf',
             })],
             'cause_category_id': self.cause_cat.id,
+            'cause_analysis_details': 'Inspection technique complète.',
             'cause_identified': True,
             'cause_5m': 'materiel',
             'root_causes': 'Cause documentée',
@@ -614,6 +618,11 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         nc_as_rq = nc.with_user(self.user_rq)
         self.assertTrue(nc_as_rq.can_rq_evaluate)
         self.assertTrue(nc_as_rq.can_edit_severity)
+        self.assertTrue(nc_as_rq.can_assign_investigators)
+        self.assertFalse(nc_as_rq.can_assign_investigation_btn)
+        self.assertFalse(nc_as_decl.can_assign_investigators)
+        with self.assertRaises(AccessError):
+            nc_as_decl.write({'investigator_ids': [(6, 0, [self.user_inv.id])]})
         self.assertFalse(nc_as_rq.can_edit_declaration)
         with self.assertRaises(AccessError):
             nc_as_rq.write({'description': '<p>Réécriture RQ interdite</p>'})
@@ -705,6 +714,7 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 }),
             ],
             'cause_category_id': self.cause_cat.id,
+            'cause_analysis_details': 'Observation poste et entretien équipe.',
             'cause_identified': True,
             'cause_5m': 'main_doeuvre',
             'root_causes': 'Cause validée',
@@ -919,6 +929,7 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         f_5m_req.cause_identified = True
         with self.assertRaises(AssertionError):
             f_5m_req.save()
+        f_5m_req.cause_analysis_details = 'Contrôle entrée matière défaillant.'
         f_5m_req.cause_5m = 'matieres'
         f_5m_req.root_causes = 'Matière première non conforme.'
         f_5m_req.save()
@@ -1160,8 +1171,8 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertIn('widget="nt_binary_consult"', nc_form_arch)
         self.assertIn('filename="attachment_filename"', nc_form_arch)
         self.assertIn('name="cause_5m"', nc_form_arch)
+        self.assertIn('name="cause_analysis_details"', nc_form_arch)
         self.assertIn('string="Description cause"', nc_form_arch)
-        self.assertNotIn('cause_analysis_details', nc_form_arch)
         self.assertNotIn('Détails de la méthode causale', nc_form_arch)
         sel_5m = dict(self.env['quality.nc']._fields['cause_5m'].selection)
         self.assertEqual(
@@ -1401,6 +1412,80 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertTrue(any(self.user_pilot.email in (m.email_cc or '') for m in inv_mails))
         self.assertTrue(nc_in_inv.is_duplicate)
         self.assertEqual(nc_master.duplicate_count, 2)
+
+    def test_11_rq_assigns_investigators_on_accept(self):
+        group_inv = self.env.ref('neurotech_quality.group_quality_investigator')
+        user_fresh_inv = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Nouvel Investigateur RQ Test',
+            'login': 'test_fresh_inv',
+            'email': 'fresh.inv@neurotech.sn',
+            'groups_id': [(6, 0, [self.group_internal.id, self.group_user.id])],
+        })
+        self.assertNotIn(group_inv, user_fresh_inv.groups_id)
+
+        nc_rq = self._create_sample_nc(self.user_decl)
+        nc_rq.action_submit()
+        self.assertFalse(self.env['quality.nc'].with_user(user_fresh_inv).search([('id', '=', nc_rq.id)]))
+
+        with Form(nc_rq.with_user(self.user_rq)) as f_rq:
+            self.assertTrue(f_rq.can_assign_investigators)
+            self.assertFalse(f_rq.can_assign_investigation_btn)
+            f_rq.severity = 'major'
+            f_rq.investigator_ids.add(user_fresh_inv)
+
+        self.assertEqual(nc_rq.state, 'submitted')
+        self.assertFalse(
+            self.env['quality.nc'].with_user(user_fresh_inv).search([('id', '=', nc_rq.id)]),
+            "L'investigateur choisi avant acceptation ne doit pas voir la NC avant décision du RQ.",
+        )
+
+        mail_before = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
+        nc_rq.with_user(self.user_rq).action_rq_accept()
+        self.assertEqual(nc_rq.state, 'in_investigation')
+        user_fresh_inv.invalidate_recordset(['groups_id'])
+        self.assertIn(group_inv, user_fresh_inv.groups_id)
+        self.assertTrue(nc_rq.with_user(user_fresh_inv).can_edit_investigation)
+
+        acc_mails = self.env['mail.mail'].sudo().search([
+            ('id', '>', mail_before),
+            ('model', '=', 'quality.nc'),
+            ('res_id', '=', nc_rq.id),
+        ])
+        all_to = {m.email_to for m in acc_mails}
+        self.assertEqual(all_to, {'declarant@neurotech.sn', 'pilot@neurotech.sn', 'fresh.inv@neurotech.sn'})
+
+        inv_mail = acc_mails.filtered(lambda m: m.email_to == 'fresh.inv@neurotech.sn')
+        self.assertIn('Investigation affectée', inv_mail.mail_message_id.subject or '')
+        self.assertIn('Responsable Qualité', inv_mail.body_html or '')
+
+        pilot_mail = acc_mails.filtered(lambda m: m.email_to == 'pilot@neurotech.sn')
+        self.assertIn('Nouvel Investigateur RQ Test', pilot_mail.body_html or '')
+
+        todos = self.env['mail.activity'].sudo().search([
+            ('res_model', '=', 'quality.nc'),
+            ('res_id', '=', nc_rq.id),
+        ])
+        inv_todos = todos.filtered(lambda t: t.user_id == user_fresh_inv)
+        pilot_todos = todos.filtered(lambda t: t.user_id == self.user_pilot)
+        self.assertEqual(len(inv_todos), 1)
+        self.assertIn("Réaliser l'investigation", inv_todos.summary or '')
+        self.assertEqual(len(pilot_todos), 1)
+        self.assertIn("Piloter l'investigation", pilot_todos.summary or '')
+
+        nc_pilot_inv = self._create_sample_nc(self.user_decl)
+        nc_pilot_inv.action_submit()
+        nc_pilot_inv.with_user(self.user_rq).write({
+            'severity': 'minor',
+            'investigator_ids': [(6, 0, [self.user_pilot.id])],
+        })
+        nc_pilot_inv.with_user(self.user_rq).action_rq_accept()
+        pilot_only_todos = self.env['mail.activity'].sudo().search([
+            ('res_model', '=', 'quality.nc'),
+            ('res_id', '=', nc_pilot_inv.id),
+            ('user_id', '=', self.user_pilot.id),
+        ])
+        self.assertEqual(len(pilot_only_todos), 1)
+        self.assertIn("Réaliser l'investigation", pilot_only_todos.summary or '')
 
 
 @tagged('post_install', '-at_install', 'neurotech_quality')

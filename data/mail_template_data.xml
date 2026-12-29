@@ -113,7 +113,7 @@
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
     <p>Bonjour,</p>
     <p>La non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b> a été acceptée par le Responsable Qualité sur le processus <b><t t-out="object.process_id.display_name"/></b>. Niveau de criticité retenue : <b><t t-out="object._get_severity_label()"/></b>.</p>
-    <p>Merci d'affecter l'investigation à un membre de votre équipe ou de la réaliser vous-même.<br/>
+    <p><t t-if="object.investigator_ids">L'investigation a été directement affectée par le Responsable Qualité à : <b><t t-out="object._get_investigators_display()"/></b>.</t><t t-else="">Merci d'affecter l'investigation à un membre de votre équipe ou de la réaliser vous-même.</t><br/>
     Le délai d'investigation (SLA) sera de <b><t t-out="object.sla_days"/> jours</b> à compter de l’affectation de l’investigation.</p>
     <p style="margin: 16px 0;">
         Accéder à la fiche :
@@ -238,7 +238,7 @@
         <field name="body_html" type="html">
 <div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
     <p>Bonjour,</p>
-    <p>Le pilote du processus <b><t t-out="object.process_id.display_name"/></b> vous a affecté l'investigation de la non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b>. Niveau de criticité retenu : <b><t t-out="object._get_severity_label()"/></b>.</p>
+    <p>Le pilote du processus <b><t t-out="object.process_id.display_name"/></b> ou le Responsable Qualité vous a affecté l'investigation de la non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b>. Niveau de criticité retenu : <b><t t-out="object._get_severity_label()"/></b>.</p>
     <p>Merci de renseigner dans la fiche l'investigation menée, la ou les causes identifiées (méthode d'analyse si utilisée) et de préciser si une action corrective est nécessaire au plus tard le <b><t t-out="object._format_date_fr(object.investigation_deadline)"/></b>.</p>
     <p style="margin: 16px 0;">
         Accéder à la fiche :

@@ -1,6 +1,6 @@
 {
     'name': "NEUROTECH - Non-Conformités et Actions",
-    'version': '18.0.1.6.1',
+    'version': '18.0.1.6.2',
     'summary': "Gestion complète du cycle des Non-Conformités, Investigations, Actions Curatives et Correctives (DOQC NEUROTECH)",
     'description': """
 Module Non-Conformités et Actions (DOQC NEUROTECH)
