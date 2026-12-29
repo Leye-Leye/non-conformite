@@ -186,13 +186,6 @@
               sequence="10"
               groups="neurotech_quality.group_quality_pilot,neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,base.group_system"/>
 
-    <menuitem id="menu_quality_cause_categories_menu"
-              name="1b. Catégories de Causes"
-              parent="menu_quality_config_main"
-              action="action_quality_cause_category"
-              sequence="15"
-              groups="neurotech_quality.group_quality_manager,neurotech_quality.group_quality_admin,base.group_system"/>
-
     <menuitem id="menu_quality_settings"
               name="2. Délais SLA &amp; Paramètres"
               parent="menu_quality_config_main"

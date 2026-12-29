@@ -84,7 +84,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             'pilot_id': cls.user_pilot.id,
             'backup_pilot_id': cls.user_backup.id,
         })
-        cls.cause_cat = cls.env.ref('neurotech_quality.cause_category_method')
         cls.env['ir.config_parameter'].sudo().set_param('neurotech_quality.direction_emails', 'doqc@neurotech.sn,pdg@neurotech.sn')
 
     def _create_sample_nc(self, user=None):
@@ -286,7 +285,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 'user_id': self.user_inv.id,
             })],
             'cause_analysis_method': 'ishikawa',
-            'cause_category_id': self.cause_cat.id,
             'cause_identified': True,
             'root_causes': 'Absence de procédure de contrôle.',
             'is_corrective_action_needed': 'yes',
@@ -461,7 +459,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                 'attachment_file': base64.b64encode(b'%PDF-1.4 Rapport KPI'),
                 'attachment_filename': 'rapport_kpi.pdf',
             })],
-            'cause_category_id': self.cause_cat.id,
             'cause_analysis_details': 'Inspection technique complète.',
             'cause_identified': True,
             'cause_5m': 'materiel',
@@ -499,6 +496,7 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(dash.sla_investigation_rate, 100.0)
         self.assertEqual(dash.first_pass_effectiveness_rate, 100.0)
         self.assertIn('Processus Test Qualité', str(dash.dashboard_tables_html))
+        self.assertIn('Matériel', str(dash.dashboard_tables_html))
 
         act_report = self.env['quality.action'].with_user(self.user_pilot).create({
             'title': 'Action PDF test',
@@ -713,7 +711,6 @@ class TestNeurotechQualityWorkflow(TransactionCase):
                     'description': 'Vérification terrain effectuée',
                 }),
             ],
-            'cause_category_id': self.cause_cat.id,
             'cause_analysis_details': 'Observation poste et entretien équipe.',
             'cause_identified': True,
             'cause_5m': 'main_doeuvre',
@@ -1164,10 +1161,15 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(nc_dept.state, 'submitted')
 
         self.assertNotIn('is_confidential', self.env['quality.nc']._fields)
+        self.assertNotIn('cause_category_id', self.env['quality.nc']._fields)
         nc_form_arch = self.env.ref('neurotech_quality.view_quality_nc_form').get_combined_arch()
         nc_search_arch = self.env.ref('neurotech_quality.view_quality_nc_search').get_combined_arch()
         self.assertNotIn('is_confidential', nc_form_arch)
         self.assertNotIn('is_confidential', nc_search_arch)
+        self.assertNotIn('cause_category_id', nc_form_arch)
+        self.assertNotIn('cause_category_id', nc_search_arch)
+        causes_act = self.env.ref('neurotech_quality.action_quality_causes_dashboard_analysis')
+        self.assertIn('search_default_group_cause_5m', causes_act.context or '')
         self.assertIn('widget="nt_binary_consult"', nc_form_arch)
         self.assertIn('filename="attachment_filename"', nc_form_arch)
         self.assertIn('name="cause_5m"', nc_form_arch)

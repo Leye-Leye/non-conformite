@@ -125,9 +125,6 @@
                                     <t t-out="', '.join(doc.investigation_attachment_ids.mapped('name'))"/>
                                 </div>
                                 <div style="background-color: #f8f9fa; padding: 8px; border-left: 3px solid #0056b3;">
-                                    <t t-if="doc.cause_category_id">
-                                        <b>Catégorie de cause :</b> <t t-out="doc.cause_category_id.name"/><br/>
-                                    </t>
                                     <t t-if="doc.cause_5m">
                                         <b>Analyse 5M :</b> <t t-out="dict(doc._fields['cause_5m'].selection).get(doc.cause_5m)"/><br/>
                                     </t>

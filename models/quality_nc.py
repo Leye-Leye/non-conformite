@@ -322,12 +322,6 @@ class QualityNC(models.Model):
     ], string="Méthode d'analyse causale", tracking=True)
     cause_analysis_details = fields.Text(string="Description cause")
 
-    cause_category_id = fields.Many2one(
-        'quality.cause.category',
-        string="Catégorie de cause récurrente",
-        tracking=True,
-        help="Famille de cause normalisée pour l'analyse statistique des récurrences DOQC."
-    )
     cause_identified = fields.Boolean(string="Cause identifiée", tracking=True)
     cause_5m = fields.Selection([
         ('matieres', 'Matières'),
@@ -788,7 +782,7 @@ class QualityNC(models.Model):
     _NC_RQ_EVAL_FIELDS = frozenset({'severity', 'investigation_deadline'})
     _NC_CURATIVE_FIELDS = frozenset({'is_curative_action_needed', 'curative_action_description'})
     _NC_INVESTIGATION_WORK_FIELDS = frozenset({
-        'cause_analysis_method', 'cause_category_id', 'cause_analysis_details',
+        'cause_analysis_method', 'cause_analysis_details',
         'investigation_line_ids', 'investigation_text', 'investigation_attachment_ids',
         'cause_identified', 'cause_5m', 'root_causes', 'is_corrective_action_needed',
     })

@@ -161,7 +161,6 @@
                             <group string="Méthodologie &amp; Analyse des Causes">
                                 <group>
                                     <field name="cause_analysis_method" widget="radio" options="{'horizontal': true}" readonly="not can_edit_investigation"/>
-                                    <field name="cause_category_id" options="{'no_open': True}" readonly="not can_edit_investigation"/>
                                 </group>
                                 <group>
                                     <field name="cause_analysis_details" string="Description cause" placeholder="Déroulé des 5 Pourquoi, branches Ishikawa (5M), description détaillée de la cause..." required="cause_identified" readonly="not can_edit_investigation"/>
@@ -362,7 +361,6 @@
                 <field name="user_id" string="Déclarant"/>
                 <field name="x_detected_by_employee_id" string="Personne ayant détecté la NC"/>
                 <field name="investigator_ids"/>
-                <field name="cause_category_id"/>
                 <field name="cause_5m"/>
                 <field name="duplicate_of_ref" string="Doublon de"/>
                 
@@ -390,7 +388,6 @@
 
                 <group expand="0" string="Regrouper par">
                     <filter string="Processus" name="group_process" context="{'group_by': 'process_id'}"/>
-                    <filter string="Catégorie de Cause" name="group_cause_category" context="{'group_by': 'cause_category_id'}"/>
                     <filter string="Catégorie 5M" name="group_cause_5m" context="{'group_by': 'cause_5m'}"/>
                     <filter string="Criticité" name="group_severity" context="{'group_by': 'severity'}"/>
                     <filter string="Statut" name="group_state" context="{'group_by': 'state'}"/>

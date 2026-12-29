@@ -152,7 +152,11 @@ class QualityDashboard(models.TransientModel):
         if not proc_rows:
             proc_rows = '<tr><td colspan="4" class="text-center text-muted">Aucune donnée sur la période</td></tr>'
 
-        cat_counter = Counter(n.cause_category_id.name if n.cause_category_id else _("Non catégorisée") for n in ncs)
+        cause_5m_labels = dict(self.env['quality.nc']._fields['cause_5m'].selection)
+        uncategorized_label = _("Non catégorisée")
+        cat_counter = Counter()
+        for n in ncs:
+            cat_counter[cause_5m_labels.get(n.cause_5m) or uncategorized_label] += 1
         top_cats = cat_counter.most_common(6)
         cat_rows = ""
         total_ncs = len(ncs) or 1
@@ -227,7 +231,7 @@ class QualityDashboard(models.TransientModel):
                             <table class="table table-sm table-striped mb-0">
                                 <thead>
                                     <tr>
-                                        <th>Catégorie de Cause</th>
+                                        <th>Catégorie 5M</th>
                                         <th class="text-center">Occurrences</th>
                                         <th class="text-center">Part (%)</th>
                                     </tr>

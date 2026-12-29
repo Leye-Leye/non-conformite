@@ -142,31 +142,11 @@
         <field name="name">quality.nc.dashboard.graph.causes</field>
         <field name="model">quality.nc</field>
         <field name="arch" type="xml">
-            <graph string="Top Catégories de Causes Récurrentes" type="bar" sample="1">
-                <field name="cause_category_id"/>
+            <graph string="Top Catégories de Causes Récurrentes (5M)" type="bar" sample="1">
+                <field name="cause_5m"/>
                 <field name="severity"/>
             </graph>
         </field>
-    </record>
-
-    <record id="view_quality_cause_category_tree" model="ir.ui.view">
-        <field name="name">quality.cause.category.list</field>
-        <field name="model">quality.cause.category</field>
-        <field name="arch" type="xml">
-            <list string="Catégories de Causes Récurrentes" editable="bottom">
-                <field name="sequence" widget="handle"/>
-                <field name="code"/>
-                <field name="name"/>
-                <field name="description"/>
-                <field name="active" widget="boolean_toggle"/>
-            </list>
-        </field>
-    </record>
-
-    <record id="action_quality_cause_category" model="ir.actions.act_window">
-        <field name="name">Catégories de Causes Récurrentes</field>
-        <field name="res_model">quality.cause.category</field>
-        <field name="view_mode">list,form</field>
     </record>
 
     <record id="action_quality_nc_dashboard_analysis" model="ir.actions.act_window">
@@ -190,7 +170,7 @@
         <field name="res_model">quality.nc</field>
         <field name="view_mode">graph,pivot,list</field>
         <field name="view_id" ref="view_quality_nc_dashboard_graph_causes"/>
-        <field name="context">{'search_default_group_cause_category': 1, 'search_default_exclude_duplicates': 1}</field>
+        <field name="context">{'search_default_group_cause_5m': 1, 'search_default_exclude_duplicates': 1}</field>
     </record>
 
     <record id="action_quality_action_dashboard_analysis" model="ir.actions.act_window">
