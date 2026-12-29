@@ -420,6 +420,33 @@
         </field>
     </record>
 
+    <record id="email_template_nc_investigation_returned" model="mail.template">
+        <field name="name">NC : Investigation renvoyée pour complément par le RQ (Pilote / Investigateurs)</field>
+        <field name="model_id" ref="model_quality_nc"/>
+        <field name="auto_delete" eval="False"/>
+        <field name="subject">{{ object.name }} - Investigation renvoyée par le Responsable Qualité</field>
+        <field name="email_from">{{ user.email_formatted }}</field>
+        <field name="email_to">{{ ','.join((object.investigator_ids | object.pilot_id).mapped('email')) }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 13px; color: #333; line-height: 1.5;">
+    <p>Bonjour,</p>
+    <p>Le Responsable Qualité a renvoyé le dossier d'investigation de la non-conformité <b><t t-out="object.name"/> - <t t-out="object.title"/></b> (processus <b><t t-out="object.process_id.display_name"/></b>) à l'étape <b>En investigation</b> pour complément, pour le motif suivant :</p>
+    <div style="background-color: #fff3cd; border: 1px solid #ffeeba; color: #856404; padding: 12px; border-radius: 4px; margin: 12px 0; white-space: pre-line;">
+        <t t-out="object.rq_investigation_rejection_reason"/>
+    </div>
+    <p>Les intervenants déjà désignés (<b><t t-out="object._get_investigators_display()"/></b>) reprennent le dossier et le suivi du délai SLA se poursuit sans remise à zéro (échéance : <b><t t-out="object._format_date_fr(object.investigation_deadline)"/></b>).</p>
+    <p style="margin: 16px 0;">
+        Accéder à la fiche :
+        <a t-att-href="object._get_record_url()"
+           style="background-color: #fd7e14; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px; display: inline-block; margin-left: 6px; font-weight: bold;">
+            Reprendre l'investigation
+        </a>
+    </p>
+    <p>Cordialement,<br/><b>Module de gestion des Non-conformités – Neurotech</b></p>
+</div>
+        </field>
+    </record>
+
     <record id="email_template_nc_investigation_closed" model="mail.template">
         <field name="name">NC : Investigation clôturée par le RQ (Déclarant)</field>
         <field name="model_id" ref="model_quality_nc"/>

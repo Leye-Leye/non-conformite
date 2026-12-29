@@ -6,10 +6,14 @@
         <field name="arch" type="xml">
             <form string="Validation Clôture Investigation (RQ)">
                 <sheet>
+                    <field name="return_only" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not return_only">
+                        Le dossier retournera à l'étape <strong>En investigation</strong> auprès des intervenants déjà affectés et le comptage du SLA se poursuivra sans remise à zéro.
+                    </div>
                     <group>
                         <field name="nc_id" readonly="1" options="{'no_open': True}"/>
-                        <field name="decision" widget="radio"/>
-                        <field name="reason" placeholder="Commentaires ou motif de renvoi (obligatoire)..." widget="text"/>
+                        <field name="decision" widget="radio" invisible="return_only"/>
+                        <field name="reason" placeholder="Commentaires ou justificatif obligatoire..." widget="text"/>
                     </group>
                 </sheet>
                 <footer>

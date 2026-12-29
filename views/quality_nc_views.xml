@@ -46,6 +46,7 @@
                     <button name="action_complete_investigation" string="Valider &amp; Clôturer Investigation" type="object" class="btn-primary" invisible="not can_complete_investigation_btn"/>
 
                     <button name="action_close_investigation_rq" string="Approuver Clôture Investigation (RQ)" type="object" class="btn-success" invisible="not can_rq_close_investigation"/>
+                    <button name="action_return_to_investigation" string="Renvoyer en Investigation" type="object" class="btn-outline-warning" invisible="not can_rq_return_investigation"/>
                     <button name="action_close_nc" string="Clôturer Définitivement la NC" type="object" class="btn-success" invisible="not can_rq_close_nc"/>
                     
                     <button name="action_reopen" string="Rouvrir la NC" type="object" class="btn-outline-warning" invisible="not can_rq_reopen_nc"/>
@@ -75,6 +76,7 @@
                     <field name="can_assign_investigation_btn" invisible="1"/>
                     <field name="can_complete_investigation_btn" invisible="1"/>
                     <field name="can_rq_close_investigation" invisible="1"/>
+                    <field name="can_rq_return_investigation" invisible="1"/>
                     <field name="can_rq_close_nc" invisible="1"/>
                     <field name="can_rq_reopen_nc" invisible="1"/>
                     <field name="can_cancel_nc" invisible="1"/>

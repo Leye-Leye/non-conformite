@@ -1489,6 +1489,139 @@ class TestNeurotechQualityWorkflow(TransactionCase):
         self.assertEqual(len(pilot_only_todos), 1)
         self.assertIn("Réaliser l'investigation", pilot_only_todos.summary or '')
 
+    def test_12_rq_return_to_investigation_from_closed(self):
+        today = fields.Date.context_today(self.env.user)
+        nc = self._create_sample_nc(self.user_decl)
+        nc.action_submit()
+        nc.with_user(self.user_rq).write({
+            'severity': 'critical',
+            'investigator_ids': [(6, 0, [self.user_inv.id])],
+        })
+        nc.with_user(self.user_rq).action_rq_accept()
+        orig_deadline = today - timedelta(days=2)
+        orig_assigned_date = nc.investigation_date_assigned
+        nc.with_user(self.user_rq).write({'investigation_deadline': orig_deadline})
+
+        nc.with_user(self.user_inv).write({
+            'investigation_line_ids': [(0, 0, {
+                'description': 'Première analyse incomplète.',
+                'user_id': self.user_inv.id,
+            })],
+            'cause_analysis_method': '5why',
+            'cause_analysis_details': 'Analyse initiale superficielle.',
+            'cause_identified': True,
+            'cause_5m': 'methode',
+            'root_causes': 'Cause partielle.',
+            'is_corrective_action_needed': 'yes',
+        })
+        nc.with_user(self.user_inv).action_complete_investigation()
+        self.assertEqual(nc.state, 'investigation_closed')
+        self.assertEqual(nc.sla_state, 'breached')
+
+        act = self.env['quality.action'].with_user(self.user_pilot).create({
+            'title': 'Action corrective déjà lancée',
+            'action_type': 'corrective',
+            'origin_type': 'nc',
+            'nc_id': nc.id,
+            'process_id': self.process.id,
+            'origin_description': 'Action ouverte avant renvoi',
+            'action_proposed': 'Corriger procédure.',
+            'responsible_id': self.user_inv.id,
+            'date_deadline': today + timedelta(days=7),
+        })
+        act.action_propose()
+        act.with_user(self.user_inv).action_approve()
+        self.assertEqual(act.state, 'waiting_implementation')
+
+        self.env['quality.nc.close.wizard'].with_user(self.user_rq).create({
+            'nc_id': nc.id,
+            'decision': 'yes',
+            'reason': 'Première approbation avant constat complémentaire.',
+        }).action_confirm()
+        self.assertEqual(nc.state, 'investigation_closed')
+        self.assertTrue(nc.with_user(self.user_rq).can_rq_return_investigation)
+        self.assertFalse(nc.with_user(self.user_rq).can_rq_close_investigation)
+        self.assertFalse(nc.with_user(self.user_pilot).can_rq_return_investigation)
+
+        with self.assertRaises(AccessError):
+            nc.with_user(self.user_pilot).action_return_to_investigation()
+
+        ret_action = nc.with_user(self.user_rq).action_return_to_investigation()
+        self.assertTrue(ret_action['context'].get('default_return_only'))
+        self.assertEqual(ret_action['context'].get('default_decision'), 'no')
+
+        with self.assertRaises(UserError):
+            self.env['quality.nc.close.wizard'].with_user(self.user_rq).with_context(**ret_action['context']).create({
+                'reason': '   ',
+            }).action_confirm()
+
+        mail_before = self.env['mail.mail'].sudo().search([], order='id desc', limit=1).id or 0
+        self.env['quality.nc.close.wizard'].with_user(self.user_rq).with_context(**ret_action['context']).create({
+            'reason': 'Analyse des 5 Pourquoi à approfondir sur le terrain.',
+        }).action_confirm()
+
+        nc.invalidate_recordset()
+        self.assertEqual(nc.state, 'in_investigation')
+        self.assertEqual(nc.investigator_ids, self.user_inv)
+        self.assertTrue(nc.with_user(self.user_inv).can_edit_investigation)
+        self.assertEqual(nc.investigation_deadline, orig_deadline)
+        self.assertEqual(nc.investigation_date_assigned, orig_assigned_date)
+        self.assertFalse(nc.sla_end_date)
+        self.assertFalse(nc.investigation_done_date)
+        self.assertEqual(nc.sla_state, 'overdue')
+        self.assertEqual(nc.rq_close_investigation_approval, 'no')
+        self.assertEqual(act.state, 'waiting_implementation')
+
+        ret_mails = self.env['mail.mail'].sudo().search([
+            ('id', '>', mail_before),
+            ('model', '=', 'quality.nc'),
+            ('res_id', '=', nc.id),
+        ])
+        self.assertEqual(len(ret_mails), 1)
+        to_addr = ret_mails.email_to or ''
+        self.assertIn('inv@neurotech.sn', to_addr)
+        self.assertIn('pilot@neurotech.sn', to_addr)
+        self.assertNotIn('declarant@neurotech.sn', to_addr)
+        self.assertIn('Analyse des 5 Pourquoi à approfondir', ret_mails.body_html or '')
+
+        ret_todos = self.env['mail.activity'].sudo().search([
+            ('res_model', '=', 'quality.nc'),
+            ('res_id', '=', nc.id),
+            ('summary', 'ilike', "Reprendre l'investigation"),
+        ])
+        self.assertEqual(ret_todos.mapped('user_id'), self.user_inv | self.user_pilot)
+
+        nc.with_user(self.user_inv).write({
+            'cause_analysis_details': 'Analyse 5 Pourquoi complétée après terrain.',
+            'root_causes': 'Cause racine confirmée et détaillée.',
+        })
+        nc.with_user(self.user_inv).action_complete_investigation()
+        self.assertEqual(nc.state, 'investigation_closed')
+        self.assertFalse(nc.rq_close_investigation_approval)
+        self.assertFalse(nc.with_user(self.user_rq).can_rq_close_nc)
+
+        act.with_user(self.user_inv).write({'proof_description': 'Procédure appliquée.'})
+        act.with_user(self.user_inv).action_mark_completed()
+        self.env['quality.action.refusal.wizard'].with_user(self.user_rq).create({
+            'action_id': act.id,
+            'wizard_type': 'rq_closure',
+            'approval_decision': 'yes',
+            'reason': 'Action soldée avant revalidation investigation.',
+        }).action_confirm()
+        self.assertEqual(act.state, 'closed')
+        self.assertEqual(
+            nc.state,
+            'investigation_closed',
+            "La NC ne doit pas se clôturer tant que le RQ n'a pas revalidé la nouvelle investigation.",
+        )
+
+        self.env['quality.nc.close.wizard'].with_user(self.user_rq).create({
+            'nc_id': nc.id,
+            'decision': 'yes',
+            'reason': 'Nouvelle investigation complète et validée.',
+        }).action_confirm()
+        self.assertEqual(nc.state, 'closed')
+
 
 @tagged('post_install', '-at_install', 'neurotech_quality')
 class TestNeurotechQualityAssetsAndContent(HttpCase):

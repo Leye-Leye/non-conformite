@@ -707,7 +707,12 @@ class QualityAction(models.Model):
         """Clôture automatiquement les NC en statut 'investigation_closed' si toutes leurs actions sont clôturées (CdC p.5***)."""
         for rec in self:
             for nc in rec._get_all_linked_ncs():
-                if nc.state == 'investigation_closed' and nc.action_count > 0 and nc.pending_action_count == 0:
+                if (
+                    nc.state == 'investigation_closed'
+                    and nc.rq_close_investigation_approval == 'yes'
+                    and nc.action_count > 0
+                    and nc.pending_action_count == 0
+                ):
                     nc.action_close_nc()
 
     def _get_action_type_label(self):

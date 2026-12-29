@@ -452,6 +452,7 @@ class QualityNC(models.Model):
     can_assign_investigation_btn = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_complete_investigation_btn = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_rq_close_investigation = fields.Boolean(compute='_compute_user_permissions', store=False)
+    can_rq_return_investigation = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_rq_close_nc = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_rq_reopen_nc = fields.Boolean(compute='_compute_user_permissions', store=False)
     can_cancel_nc = fields.Boolean(compute='_compute_user_permissions', store=False)
@@ -884,8 +885,11 @@ class QualityNC(models.Model):
             rec.can_assign_investigation_btn = can_assign_btn
             rec.can_complete_investigation_btn = can_inv
             rec.can_rq_close_investigation = st == 'investigation_closed' and is_rq and rec.rq_close_investigation_approval != 'yes'
-            rec.can_rq_close_nc = st == 'investigation_closed' and is_rq and (
-                rec.rq_close_investigation_approval == 'yes' or rec.action_count > 0
+            rec.can_rq_return_investigation = st == 'investigation_closed' and is_rq
+            rec.can_rq_close_nc = (
+                st == 'investigation_closed'
+                and is_rq
+                and rec.rq_close_investigation_approval == 'yes'
             )
             rec.can_rq_reopen_nc = st == 'closed' and is_rq
             rec.can_cancel_nc = bool(
@@ -896,7 +900,8 @@ class QualityNC(models.Model):
             rec.can_modify_current_phase = any((
                 can_decl, can_scope, can_sev, can_att, can_reply,
                 can_cur, can_assign, can_dl, can_inv, can_act,
-                rec.can_rq_evaluate, rec.can_mark_duplicate, rec.can_rq_close_investigation, rec.can_rq_close_nc,
+                rec.can_rq_evaluate, rec.can_mark_duplicate,
+                rec.can_rq_close_investigation, rec.can_rq_return_investigation, rec.can_rq_close_nc,
             ))
 
             if st in ('closed', 'rejected', 'cancel'):
@@ -1054,6 +1059,13 @@ class QualityNC(models.Model):
         for rec in self:
             if rec.state != 'investigation_closed':
                 raise UserError(_("La validation de clôture d'investigation par le RQ n'est possible qu'au statut « Investigation clôturée »."))
+            if not self.env.su and not self.env.user.is_effective_quality_manager():
+                raise AccessError(_("Action réservée exclusivement au Responsable Qualité (RQ)."))
+
+    def _check_can_rq_return_investigation(self):
+        for rec in self:
+            if rec.state != 'investigation_closed':
+                raise UserError(_("Le renvoi en investigation par le RQ n'est possible qu'au statut « Investigation clôturée »."))
             if not self.env.su and not self.env.user.is_effective_quality_manager():
                 raise AccessError(_("Action réservée exclusivement au Responsable Qualité (RQ)."))
 
@@ -1321,6 +1333,23 @@ class QualityNC(models.Model):
             'target': 'new',
             'context': {
                 'default_nc_id': self.id,
+            }
+        }
+
+    def action_return_to_investigation(self):
+        """Ouvre l'assistant pour renvoyer le dossier en investigation avec justificatif obligatoire."""
+        self.ensure_one()
+        self._check_can_rq_return_investigation()
+        return {
+            'name': _("Renvoyer en Investigation"),
+            'type': 'ir.actions.act_window',
+            'res_model': 'quality.nc.close.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_nc_id': self.id,
+                'default_decision': 'no',
+                'default_return_only': True,
             }
         }
 
