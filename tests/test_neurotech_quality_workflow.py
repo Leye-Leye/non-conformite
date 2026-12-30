@@ -4,6 +4,7 @@ import io
 import json
 import zipfile
 from datetime import timedelta
+from unittest.mock import patch
 from urllib.parse import quote
 
 from lxml import etree
@@ -1621,6 +1622,63 @@ class TestNeurotechQualityWorkflow(TransactionCase):
             'reason': 'Nouvelle investigation complète et validée.',
         }).action_confirm()
         self.assertEqual(nc.state, 'closed')
+
+    def test_13_system_user_init_resilient_to_employee_constraints(self):
+        Users = self.env['res.users'].sudo()
+        archived_user = Users.with_context(no_reset_password=True).create({
+            'name': 'Ancien Collaborateur',
+            'login': 'test_archived_quality_user',
+            'email': 'archived.quality@neurotech.sn',
+            'active': False,
+            'groups_id': [(6, 0, [self.group_internal.id])],
+        })
+        existing_rq = Users.search([('login', '=', 'moussoukhoro.sidibe')], limit=1)
+        if existing_rq:
+            existing_rq.write({'name': 'Nom Personnalisé ERP'})
+
+        emp_cls = type(self.env['hr.employee'])
+
+        def _failing_employee_create(emp_self, vals_list):
+            emp_self.env.cr.execute("SELECT nonexistent_registration_num FROM hr_employee LIMIT 1")
+            return emp_self.browse()
+
+        with patch.object(emp_cls, 'create', autospec=True, side_effect=_failing_employee_create) as mock_emp_create:
+            Users._init_quality_default_groups()
+
+            res_no_emp = Users._ensure_quality_system_user(
+                'pilot.sans.emp',
+                'Pilote Sans Employé',
+                'pilot.sans.emp@neurotech.sn',
+                [self.group_internal.id, self.group_user.id],
+            )
+            self.assertTrue(res_no_emp.exists())
+            self.assertIn(self.group_user, res_no_emp.groups_id)
+
+            res_archived = Users._ensure_quality_system_user(
+                'test_archived_quality_user',
+                'Nom Ignoré Archivé',
+                'archived.quality@neurotech.sn',
+                [self.group_internal.id, self.group_user.id],
+            )
+            self.assertEqual(res_archived, archived_user)
+            self.assertFalse(res_archived.active)
+
+            admin_created = Users.with_context(from_quality_admin=True, no_reset_password=True).create({
+                'name': 'Nouveau User Sans Matricule',
+                'login': 'new_user_no_reg',
+            })
+            self.assertTrue(admin_created.exists())
+            self.assertIn(self.group_user, admin_created.groups_id)
+
+            admin_created.write({'quality_job_title': False, 'quality_department_id': False})
+
+            with self.assertRaises(UserError):
+                admin_created.write({'quality_job_title': 'Analyste Qualité'})
+
+            self.assertGreaterEqual(mock_emp_create.call_count, 3)
+
+        if existing_rq:
+            self.assertEqual(existing_rq.name, 'Nom Personnalisé ERP')
 
 
 @tagged('post_install', '-at_install', 'neurotech_quality')

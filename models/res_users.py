@@ -1,5 +1,9 @@
+import logging
+
 from odoo import models, fields, api, _
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
+
+_logger = logging.getLogger(__name__)
 
 
 class ResUsers(models.Model):
@@ -83,18 +87,47 @@ class ResUsers(models.Model):
         help="Reçoit les alertes immédiates de NC critiques et accède aux tableaux de bord de pilotage."
     )
 
-    def _get_or_create_quality_employee(self):
-        """Récupère ou crée la fiche hr.employee associée à l'utilisateur."""
+    def _try_ensure_quality_employee(self, full_name=None, raise_on_error=False):
+        """Récupère ou tente de créer la fiche hr.employee sans bloquer un ERP tiers."""
         self.ensure_one()
         Employees = self.env['hr.employee'].sudo()
         emp = Employees.search([('user_id', '=', self.id)], limit=1)
-        if not emp and self.id:
-            emp = Employees.create({
-                'name': self.name or self.login,
-                'work_email': self.email or self.login,
-                'user_id': self.id,
-            })
-        return emp
+        if emp:
+            return emp
+        archived_emp = Employees.with_context(active_test=False).search([('user_id', '=', self.id)], limit=1)
+        if archived_emp:
+            if raise_on_error:
+                raise UserError(_(
+                    "La fiche employé liée à %s est archivée dans le module Employés."
+                ) % (self.name or self.login))
+            return self.env['hr.employee']
+        if not self.id or not self.active or self.share:
+            return self.env['hr.employee']
+        try:
+            with self.env.cr.savepoint():
+                return Employees.create({
+                    'name': full_name or self.name or self.login,
+                    'work_email': self.email or self.login,
+                    'user_id': self.id,
+                })
+        except Exception as err:
+            _logger.warning(
+                "Création automatique de la fiche employé ignorée pour %s (ID %s) : %s",
+                self.login,
+                self.id,
+                err,
+            )
+            if raise_on_error:
+                raise UserError(_(
+                    "Impossible de créer automatiquement la fiche employé pour %s (%s). "
+                    "Veuillez d'abord créer ou compléter sa fiche dans le module Employés."
+                ) % (self.name or self.login, err)) from err
+            return self.env['hr.employee']
+
+    def _get_or_create_quality_employee(self):
+        """Récupère ou crée la fiche hr.employee associée à l'utilisateur."""
+        self.ensure_one()
+        return self._try_ensure_quality_employee(raise_on_error=True)
 
     def _compute_quality_hr_info(self):
         Employees = self.env['hr.employee'].sudo()
@@ -109,16 +142,26 @@ class ResUsers(models.Model):
             user.quality_job_title = emp.job_title if emp else False
 
     def _inverse_quality_hr_info(self):
+        Employees = self.env['hr.employee'].sudo()
         for user in self:
             if not user.id:
                 continue
-            emp = user._get_or_create_quality_employee()
+            emp = Employees.search([('user_id', '=', user.id)], limit=1)
+            has_hr_values = bool(
+                user.quality_department_id
+                or user.quality_job_title
+                or (user.quality_manager_user_id and user.quality_manager_user_id.id != user.id)
+            )
+            if not emp and not has_hr_values:
+                continue
+            if not emp:
+                emp = user._try_ensure_quality_employee(raise_on_error=True)
             vals = {
                 'department_id': user.quality_department_id.id if user.quality_department_id else False,
                 'job_title': user.quality_job_title or False,
             }
             if user.quality_manager_user_id and user.quality_manager_user_id.id != user.id:
-                mgr_emp = user.quality_manager_user_id._get_or_create_quality_employee()
+                mgr_emp = user.quality_manager_user_id._try_ensure_quality_employee(raise_on_error=True)
                 vals['parent_id'] = mgr_emp.id
             else:
                 vals['parent_id'] = False
@@ -172,8 +215,11 @@ class ResUsers(models.Model):
     @api.model
     def _ensure_quality_system_user(self, login, full_name, default_email, group_ids):
         """Crée ou synchronise un utilisateur DOQC sans écraser une adresse email déjà configurée."""
-        Users = self.env['res.users'].sudo()
-        Employees = self.env['hr.employee'].sudo()
+        Users = self.env['res.users'].sudo().with_context(
+            active_test=False,
+            no_reset_password=True,
+            mail_create_nosubscribe=True,
+        )
         fr_lang = self._get_quality_french_lang()
         user = Users.search([('login', '=', login)], limit=1)
         if not user:
@@ -188,21 +234,22 @@ class ResUsers(models.Model):
                 vals['lang'] = fr_lang
             user = Users.create(vals)
         else:
-            update_vals = {
-                'name': full_name,
-                'groups_id': [(4, gid) for gid in group_ids],
-            }
+            if not user.active or user.share:
+                return user
+            update_vals = {}
+            if not user.name:
+                update_vals['name'] = full_name
+            existing_gids = set(user.groups_id.ids)
+            missing_gids = [gid for gid in group_ids if gid not in existing_gids]
+            if missing_gids:
+                update_vals['groups_id'] = [(4, gid) for gid in missing_gids]
             if not user.email:
                 update_vals['email'] = default_email
             if fr_lang and user.lang in (False, 'en_US'):
                 update_vals['lang'] = fr_lang
-            user.write(update_vals)
-        if not Employees.search([('user_id', '=', user.id)], limit=1):
-            Employees.create({
-                'name': full_name,
-                'work_email': user.email or default_email,
-                'user_id': user.id,
-            })
+            if update_vals:
+                user.write(update_vals)
+        user._try_ensure_quality_employee(full_name=full_name, raise_on_error=False)
         return user
 
     @api.model_create_multi
@@ -220,9 +267,9 @@ class ResUsers(models.Model):
         if self.env.context.get('from_quality_admin'):
             group_user = self.env.ref('neurotech_quality.group_quality_user', raise_if_not_found=False)
             for u in users:
-                if group_user:
+                if group_user and group_user.id not in u.groups_id.ids:
                     u.sudo().write({'groups_id': [(4, group_user.id)]})
-                u._get_or_create_quality_employee()
+                u._try_ensure_quality_employee(raise_on_error=False)
         return users
 
     def get_manager_user(self):
@@ -280,9 +327,9 @@ class ResUsers(models.Model):
         group_user = self.env.ref('neurotech_quality.group_quality_user', raise_if_not_found=False)
         base_internal = self.env.ref('base.group_user', raise_if_not_found=False)
         if group_user and base_internal:
-            internal_users = base_internal.users
-            if internal_users:
-                group_user.sudo().write({'users': [(4, uid) for uid in internal_users.ids]})
+            missing_users = base_internal.users.filtered(lambda u: u.active and not u.share) - group_user.users
+            if missing_users:
+                group_user.sudo().write({'users': [(4, uid) for uid in missing_users.ids]})
         group_manager = self.env.ref('neurotech_quality.group_quality_manager', raise_if_not_found=False)
         group_admin = self.env.ref('neurotech_quality.group_quality_admin', raise_if_not_found=False)
         base_system = self.env.ref('base.group_system', raise_if_not_found=False)

@@ -154,11 +154,14 @@ class QualityProcess(models.Model):
         user_group = self.env.ref('neurotech_quality.group_quality_user', raise_if_not_found=False)
         if not pilot_group:
             return
-        users_to_add = self.mapped('pilot_id') | self.mapped('backup_pilot_id')
-        if users_to_add:
-            pilot_group.sudo().write({'users': [(4, uid) for uid in users_to_add.ids]})
-            if user_group:
-                user_group.sudo().write({'users': [(4, uid) for uid in users_to_add.ids]})
+        users_to_add = (self.mapped('pilot_id') | self.mapped('backup_pilot_id')).filtered(lambda u: u.active and not u.share)
+        missing_pilots = users_to_add - pilot_group.users
+        if missing_pilots:
+            pilot_group.sudo().write({'users': [(4, uid) for uid in missing_pilots.ids]})
+        if user_group:
+            missing_users = users_to_add - user_group.users
+            if missing_users:
+                user_group.sudo().write({'users': [(4, uid) for uid in missing_users.ids]})
 
     @api.model_create_multi
     def create(self, vals_list):
